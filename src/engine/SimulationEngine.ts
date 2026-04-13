@@ -319,26 +319,16 @@ export class SimulationEngine {
         // 目标死亡，放弃追逐
         predator.isChasing = false;
         predator.chaseTarget = null;
-        predator.giveUpFrame = this.frameCount + 120; // 游走2秒
+        // 立即寻找新目标（不游走）
       } else {
         // 检查追逐时间
         const chaseFrames = this.frameCount - predator.chaseStartFrame;
         if (chaseFrames > predator.maxChaseFrames) {
-          // 超过最大追逐时间，放弃
+          // 超过最大追逐时间，放弃并立即找新目标
           predator.isChasing = false;
           predator.chaseTarget = null;
-          predator.giveUpFrame = this.frameCount + 180; // 游走3秒后再找目标
         }
       }
-    }
-
-    // 如果放弃后还在游走期，随机移动
-    if (predator.giveUpFrame > this.frameCount) {
-      // 游走期：随机方向慢慢游
-      const randomAngle = Math.sin(this.frameCount * 0.01) * Math.PI;
-      predator.acceleration.x = Math.cos(randomAngle) * 0.15;
-      predator.acceleration.y = Math.sin(randomAngle) * 0.15;
-      return;
     }
 
     // 寻找新目标

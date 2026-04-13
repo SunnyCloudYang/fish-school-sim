@@ -55,7 +55,6 @@ export function createPredator(
     chaseStartFrame: 0,
     maxChaseFrames: params.predatorMaxChaseFrames,
     isChasing: false,
-    giveUpFrame: 0,
   };
 }
 
