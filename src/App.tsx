@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import Simulation from './components/Simulation';
 import ControlPanel from './components/ControlPanel';
 import BattleMode from './components/BattleMode';
+import GameOverOverlay from './components/GameOverOverlay';
 import { useSimulationStore } from './store/useSimulationStore';
 
 function App() {
@@ -27,6 +28,7 @@ function App() {
       <Simulation />
       <ControlPanel />
       {mode === 'battle' && <BattleMode />}
+      <GameOverOverlay />
     </div>
   );
 }

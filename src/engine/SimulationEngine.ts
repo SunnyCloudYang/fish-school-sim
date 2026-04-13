@@ -143,19 +143,23 @@ export class SimulationEngine {
       this.calculateEscapeSync(fish, neighbors);
     }
 
+    const wallAvoid = this.calculateWallAvoidance(fish, this.params.fishSpeed);
+
     // 加速度平滑
     const smoothFactor = 0.4;
     const targetAccelX = 
       separation.x * this.params.separationWeight +
       alignment.x * this.params.alignmentWeight +
       cohesion.x * this.params.cohesionWeight +
-      evasion.x * this.params.evasionWeight;
+      evasion.x * this.params.evasionWeight +
+      wallAvoid.x * this.params.wallAvoidanceWeight;
     
     const targetAccelY = 
       separation.y * this.params.separationWeight +
       alignment.y * this.params.alignmentWeight +
       cohesion.y * this.params.cohesionWeight +
-      evasion.y * this.params.evasionWeight;
+      evasion.y * this.params.evasionWeight +
+      wallAvoid.y * this.params.wallAvoidanceWeight;
     
     fish.acceleration.x = fish.acceleration.x * (1 - smoothFactor) + targetAccelX * smoothFactor;
     fish.acceleration.y = fish.acceleration.y * (1 - smoothFactor) + targetAccelY * smoothFactor;
@@ -305,6 +309,38 @@ export class SimulationEngine {
     return steer;
   }
 
+  private calculateWallAvoidance(entity: Fish | Predator, speed: number): Vector {
+    const steer = new Vector(0, 0);
+    const zone = this.params.wallAvoidanceZone;
+    const w = this.params.boundsWidth;
+    const h = this.params.boundsHeight;
+    const x = entity.position.x;
+    const y = entity.position.y;
+
+    if (x < zone) {
+      const t = 1 - x / zone;
+      steer.x += t * t;
+    } else if (x > w - zone) {
+      const t = 1 - (w - x) / zone;
+      steer.x -= t * t;
+    }
+    if (y < zone) {
+      const t = 1 - y / zone;
+      steer.y += t * t;
+    } else if (y > h - zone) {
+      const t = 1 - (h - y) / zone;
+      steer.y -= t * t;
+    }
+
+    if (steer.x !== 0 || steer.y !== 0) {
+      steer.setMag(speed);
+      steer.sub(entity.velocity);
+      steer.limit(0.3);
+    }
+
+    return steer;
+  }
+
   private updatePredator(predator: Predator, aliveFish: Fish[], allPredators: Predator[]) {
     // Player controlled predator doesn't need AI
     if (predator.isPlayerControlled) return;
@@ -377,6 +413,11 @@ export class SimulationEngine {
       predator.acceleration.y = Math.sin(randomAngle) * 0.2;
     }
 
+
+    // ========== 边界转向（Boids 式） ==========
+    const wallAvoid = this.calculateWallAvoidance(predator, this.params.predatorSpeed);
+    predator.acceleration.x += wallAvoid.x * this.params.wallAvoidanceWeight;
+    predator.acceleration.y += wallAvoid.y * this.params.wallAvoidanceWeight;
 
     // ========== 最后应用捕食者避让（确保不被前面的代码覆盖）============
     for (let i = 0; i < allPredators.length; i++) {
@@ -458,37 +499,25 @@ export class SimulationEngine {
 
   private applyBoundaries(entity: Fish | Predator) {
     const margin = 5;
-    const turnForce = 0.5;
-    const dampening = 0.7;
-    
-    const x = entity.position.x;
-    const y = entity.position.y;
+    const dampening = 0.5;
+
     const w = this.params.boundsWidth;
     const h = this.params.boundsHeight;
 
-    if (x < margin) {
+    if (entity.position.x < margin) {
       entity.position.x = margin;
       entity.velocity.x = Math.abs(entity.velocity.x) * dampening;
-    } else if (x < 50) {
-      entity.velocity.x += turnForce * (50 - x) / 50;
-    }
-    if (x > w - margin) {
+    } else if (entity.position.x > w - margin) {
       entity.position.x = w - margin;
       entity.velocity.x = -Math.abs(entity.velocity.x) * dampening;
-    } else if (x > w - 50) {
-      entity.velocity.x -= turnForce * (x - (w - 50)) / 50;
     }
-    if (y < margin) {
+
+    if (entity.position.y < margin) {
       entity.position.y = margin;
       entity.velocity.y = Math.abs(entity.velocity.y) * dampening;
-    } else if (y < 50) {
-      entity.velocity.y += turnForce * (50 - y) / 50;
-    }
-    if (y > h - margin) {
+    } else if (entity.position.y > h - margin) {
       entity.position.y = h - margin;
       entity.velocity.y = -Math.abs(entity.velocity.y) * dampening;
-    } else if (y > h - 50) {
-      entity.velocity.y -= turnForce * (y - (h - 50)) / 50;
     }
   }
 }

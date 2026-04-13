@@ -22,12 +22,15 @@ interface SimulationStore extends GameState {
   engine: SimulationEngine;
   keyState: KeyState;
   visualOptions: VisualOptions;
+  isGameOver: boolean;
+  roundNumber: number;
   
   // Actions
   init: () => void;
   update: () => void;
   togglePause: () => void;
   reset: () => void;
+  nextRound: () => void;
   setParams: (params: Partial<SimulationParams>) => void;
   setMode: (mode: 'control' | 'observe' | 'battle') => void;
   setKeyState: (key: keyof KeyState, pressed: boolean) => void;
@@ -60,6 +63,8 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     showTrails: true,
     showHeatmap: false,
   },
+  isGameOver: false,
+  roundNumber: 1,
 
   init: () => {
     const { params, mode } = get();
@@ -70,8 +75,10 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     const predators: import('../engine/types').Predator[] = [];
     const predatorCount = mode === 'control' ? 1 : params.predatorCount;
     for (let i = 0; i < predatorCount; i++) {
-      const angle = (i / predatorCount) * Math.PI * 2;
-      const radius = 200;
+      const jitterAngle = (Math.random() - 0.5) * 0.2 * Math.PI;
+      const jitterRadius = 0.8 + (Math.random() - 0.5) * 0.6;
+      const angle = (i / predatorCount) * Math.PI * 2 + jitterAngle;
+      const radius = 360 * jitterRadius;
       const cx = params.boundsWidth / 2;
       const cy = params.boundsHeight / 2;
       const x = cx + Math.cos(angle) * radius;
@@ -97,8 +104,8 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
 
   update: () => {
     const state = get();
-    const { fish, predators, engine, frame, isPaused, mode, keyState } = state;
-    if (isPaused) return;
+    const { fish, predators, engine, frame, isPaused, isGameOver, mode, keyState } = state;
+    if (isPaused || isGameOver) return;
 
     // Apply player input if in control mode
     if (mode === 'control') {
@@ -139,8 +146,16 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
       duration: (frame + 1) / 60,
     };
     
-    // Trigger re-render
-    set({ frame: state.frame });
+    // Detect game over: all fish eaten
+    const gameJustEnded =
+      state.stats.initialFishCount > 0 && aliveFish.length === 0;
+
+    // Trigger re-render (also sets isGameOver + isPaused when game ends)
+    if (gameJustEnded) {
+      set({ frame: state.frame, isGameOver: true, isPaused: true });
+    } else {
+      set({ frame: state.frame });
+    }
   },
 
   togglePause: () => {
@@ -148,6 +163,12 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
   },
 
   reset: () => {
+    set({ isGameOver: false });
+    get().init();
+  },
+
+  nextRound: () => {
+    set(state => ({ isGameOver: false, roundNumber: state.roundNumber + 1 }));
     get().init();
   },
 

@@ -68,6 +68,10 @@ export interface SimulationParams {
   predatorMaxChaseFrames: number;  // 鲨鱼最大追逐帧数（约5-10秒）
   predatorCount: number;           // 捕食者数量
   
+  // Wall avoidance
+  wallAvoidanceZone: number;   // 触发转向的边界感知距离（px）
+  wallAvoidanceWeight: number; // 边界转向力权重
+
   // Environment
   boundsWidth: number;
   boundsHeight: number;
@@ -107,13 +111,16 @@ export const DEFAULT_PARAMS: SimulationParams = {
   staminaRecoveryRate: 0.005,   // 每帧恢复0.5%
   exhaustionSpeedPenalty: 0.5,   // 疲劳时速度降至50%
   escapeSpeedBoost: 1.4,          // 逃跑时速度 +40%
-  escapeStaminaDrain: 0.004,      // 逃跑时体力消耗（比之前降低）
+  escapeStaminaDrain: 0.004,      // 逃跑时体力消耗
   
   predatorSpeed: 4,
   captureRadius: 15,
-  predatorMaxChaseFrames: 300,  // 约5秒（60fps）
-  predatorCount: 3,               // 默认3只鲨鱼
-  
+  predatorMaxChaseFrames: 300,
+  predatorCount: 1,
+
+  wallAvoidanceZone: 60,
+  wallAvoidanceWeight: 1.0,
+
   boundsWidth: 1200,
   boundsHeight: 800,
 };

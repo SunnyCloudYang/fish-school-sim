@@ -67,7 +67,7 @@ export function createFishSchool(params: SimulationParams): Fish[] {
   // Spawn fish in a cluster around center
   for (let i = 0; i < params.fishCount; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const radius = Math.random() * 100;
+    const radius = Math.random() * 120;
     const x = centerX + Math.cos(angle) * radius;
     const y = centerY + Math.sin(angle) * radius;
     fish.push(createFish(x, y, params));
