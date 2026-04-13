@@ -1,9 +1,8 @@
-// Vector2D math utilities
+// Vector2D math utilities - optimized for performance
 
 export class Vector {
   constructor(public x: number = 0, public y: number = 0) {}
 
-  // Static factory
   static fromAngle(angle: number, magnitude: number = 1): Vector {
     return new Vector(Math.cos(angle) * magnitude, Math.sin(angle) * magnitude);
   }
@@ -23,26 +22,23 @@ export class Vector {
     return new Vector(v1.x - v2.x, v1.y - v2.y);
   }
 
-  static mult(v: Vector, scalar: number): Vector {
-    return new Vector(v.x * scalar, v.y * scalar);
-  }
-
-  static div(v: Vector, scalar: number): Vector {
-    if (scalar === 0) return new Vector(v.x, v.y);
-    return new Vector(v.x / scalar, v.y / scalar);
-  }
-
   static dist(v1: Vector, v2: Vector): number {
     const dx = v2.x - v1.x;
     const dy = v2.y - v1.y;
     return Math.sqrt(dx * dx + dy * dy);
   }
 
+  static distSq(v1: Vector, v2: Vector): number {
+    const dx = v2.x - v1.x;
+    const dy = v2.y - v1.y;
+    return dx * dx + dy * dy;
+  }
+
   static dot(v1: Vector, v2: Vector): number {
     return v1.x * v2.x + v1.y * v2.y;
   }
 
-  // Instance methods (mutating)
+  // Instance methods (mutating for performance)
   add(v: Vector): Vector {
     this.x += v.x;
     this.y += v.y;
@@ -69,6 +65,12 @@ export class Vector {
     return this;
   }
 
+  addScaled(v: Vector, scalar: number): Vector {
+    this.x += v.x * scalar;
+    this.y += v.y * scalar;
+    return this;
+  }
+
   set(x: number, y: number): Vector {
     this.x = x;
     this.y = y;
@@ -88,24 +90,29 @@ export class Vector {
   }
 
   setMag(magnitude: number): Vector {
-    const m = this.mag();
+    const m = Math.sqrt(this.x * this.x + this.y * this.y);
     if (m > 0) {
-      this.mult(magnitude / m);
+      this.x = (this.x / m) * magnitude;
+      this.y = (this.y / m) * magnitude;
     }
     return this;
   }
 
   normalize(): Vector {
-    const m = this.mag();
+    const m = Math.sqrt(this.x * this.x + this.y * this.y);
     if (m > 0) {
-      this.div(m);
+      this.x /= m;
+      this.y /= m;
     }
     return this;
   }
 
   limit(max: number): Vector {
-    if (this.magSq() > max * max) {
-      this.setMag(max);
+    const mSq = this.x * this.x + this.y * this.y;
+    if (mSq > max * max) {
+      const scale = max / Math.sqrt(mSq);
+      this.x *= scale;
+      this.y *= scale;
     }
     return this;
   }
@@ -121,12 +128,6 @@ export class Vector {
     const newY = this.x * sin + this.y * cos;
     this.x = newX;
     this.y = newY;
-    return this;
-  }
-
-  lerp(v: Vector, t: number): Vector {
-    this.x += (v.x - this.x) * t;
-    this.y += (v.y - this.y) * t;
     return this;
   }
 

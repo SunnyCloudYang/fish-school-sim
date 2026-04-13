@@ -18,8 +18,8 @@ export class CanvasRenderer {
 
   // Heatmap data
   private heatmapData: number[][] = [];
-  private heatmapCellSize = 20;
-  private heatmapIntensity = 0.02;
+  private heatmapCellSize = 25;
+  private heatmapIntensity = 0.015;
 
   constructor(ctx: CanvasRenderingContext2D, options: RendererOptions = {}) {
     this.ctx = ctx;
@@ -28,7 +28,7 @@ export class CanvasRenderer {
     this.options = {
       showTrails: false,
       showPerception: false,
-      trailLength: 20,
+      trailLength: 12,
       ...options,
     };
   }
@@ -36,88 +36,41 @@ export class CanvasRenderer {
   resize(width: number, height: number) {
     this.width = width;
     this.height = height;
+    this.heatmapData = []; // Reset heatmap on resize
   }
 
   clear() {
     const ctx = this.ctx;
     this.time += 0.016;
 
-    // Deep ocean gradient with animated caustics effect
+    // Deep ocean gradient - simplified
     const gradient = ctx.createLinearGradient(0, 0, 0, this.height);
-    gradient.addColorStop(0, '#061024');
-    gradient.addColorStop(0.3, '#0a1f3a');
-    gradient.addColorStop(0.6, '#0d2a4a');
-    gradient.addColorStop(1, '#0f3460');
+    gradient.addColorStop(0, '#061428');
+    gradient.addColorStop(0.5, '#0a2038');
+    gradient.addColorStop(1, '#0d3050');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Animated light rays from surface
-    this.drawLightRays();
-
-    // Subtle particles/bubbles
-    this.drawParticles();
+    // Subtle light rays - reduced count
+    this.drawLightRaysFast();
   }
 
-  private drawLightRays() {
+  private drawLightRaysFast() {
     const ctx = this.ctx;
     ctx.save();
+    ctx.globalAlpha = 0.04;
     
-    // Multiple light rays from top
-    for (let i = 0; i < 5; i++) {
-      const x = (this.width * 0.15) + (i * this.width * 0.18);
-      const sway = Math.sin(this.time * 0.5 + i) * 30;
+    for (let i = 0; i < 3; i++) {
+      const x = this.width * (0.2 + i * 0.3);
+      const sway = Math.sin(this.time * 0.3 + i) * 20;
       
-      const gradient = ctx.createLinearGradient(x + sway, 0, x + sway + 100, this.height);
-      gradient.addColorStop(0, 'rgba(100, 200, 255, 0.08)');
-      gradient.addColorStop(0.5, 'rgba(80, 180, 255, 0.03)');
-      gradient.addColorStop(1, 'rgba(60, 160, 255, 0)');
-      
+      ctx.fillStyle = '#88ccff';
       ctx.beginPath();
-      ctx.moveTo(x + sway - 20, 0);
-      ctx.lineTo(x + sway + 80, 0);
-      ctx.lineTo(x + sway + 150 + Math.sin(this.time + i) * 20, this.height);
-      ctx.lineTo(x + sway + 50 + Math.sin(this.time + i) * 20, this.height);
+      ctx.moveTo(x + sway - 10, 0);
+      ctx.lineTo(x + sway + 40, 0);
+      ctx.lineTo(x + sway + 100, this.height);
+      ctx.lineTo(x + sway + 30, this.height);
       ctx.closePath();
-      ctx.fillStyle = gradient;
-      ctx.fill();
-    }
-    
-    ctx.restore();
-  }
-
-  private drawParticles() {
-    const ctx = this.ctx;
-    ctx.save();
-    
-    // Small floating particles
-    for (let i = 0; i < 30; i++) {
-      const x = (i * 73 + this.time * 10) % this.width;
-      const y = (i * 47 + Math.sin(this.time + i) * 20) % this.height;
-      const size = 1 + (i % 3);
-      const alpha = 0.1 + (Math.sin(this.time * 2 + i) * 0.05);
-      
-      ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(150, 220, 255, ${alpha})`;
-      ctx.fill();
-    }
-    
-    // Occasional bubbles rising
-    for (let i = 0; i < 8; i++) {
-      const x = (i * 127 + this.time * 5) % this.width;
-      const y = this.height - ((i * 89 + this.time * 40) % this.height);
-      const size = 2 + (i % 4);
-      
-      ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(150, 200, 255, 0.3)`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      
-      // Bubble highlight
-      ctx.beginPath();
-      ctx.arc(x - size * 0.3, y - size * 0.3, size * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(200, 230, 255, 0.4)`;
       ctx.fill();
     }
     
@@ -127,20 +80,22 @@ export class CanvasRenderer {
   updateHeatmap(fish: Fish[]) {
     if (!this.options.showHeatmap) return;
     
-    if (this.heatmapData.length === 0) {
-      const cols = Math.ceil(this.width / this.heatmapCellSize);
-      const rows = Math.ceil(this.height / this.heatmapCellSize);
+    const cols = Math.ceil(this.width / this.heatmapCellSize);
+    const rows = Math.ceil(this.height / this.heatmapCellSize);
+    
+    if (this.heatmapData.length !== rows) {
+      this.heatmapData = [];
       for (let i = 0; i < rows; i++) {
         this.heatmapData[i] = new Array(cols).fill(0);
       }
     }
     
-    for (const f of fish) {
+    for (let i = 0; i < fish.length; i++) {
+      const f = fish[i];
       if (!f.isAlive) continue;
       const col = Math.floor(f.position.x / this.heatmapCellSize);
       const row = Math.floor(f.position.y / this.heatmapCellSize);
-      if (row >= 0 && row < this.heatmapData.length && 
-          col >= 0 && col < this.heatmapData[0].length) {
+      if (row >= 0 && row < rows && col >= 0 && col < cols) {
         this.heatmapData[row][col] += this.heatmapIntensity;
       }
     }
@@ -150,22 +105,14 @@ export class CanvasRenderer {
     if (!this.options.showHeatmap || this.heatmapData.length === 0) return;
     
     const ctx = this.ctx;
+    const cellSize = this.heatmapCellSize;
     
     for (let row = 0; row < this.heatmapData.length; row++) {
       for (let col = 0; col < this.heatmapData[row].length; col++) {
         const intensity = Math.min(this.heatmapData[row][col], 1);
         if (intensity > 0.05) {
-          // Warm color heatmap
-          const r = Math.floor(255 * intensity);
-          const g = Math.floor(100 * (1 - intensity * 0.5));
-          const b = Math.floor(50 * (1 - intensity));
-          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${intensity * 0.4})`;
-          ctx.fillRect(
-            col * this.heatmapCellSize,
-            row * this.heatmapCellSize,
-            this.heatmapCellSize,
-            this.heatmapCellSize
-          );
+          ctx.fillStyle = `rgba(255,${Math.floor(150 * (1-intensity))},${Math.floor(50 * (1-intensity))},${intensity * 0.35})`;
+          ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
         }
       }
     }
@@ -178,7 +125,10 @@ export class CanvasRenderer {
   updateTrails(fish: Fish[]) {
     if (!this.options.showTrails) return;
     
-    for (const f of fish) {
+    const maxLen = this.options.trailLength || 12;
+    
+    for (let i = 0; i < fish.length; i++) {
+      const f = fish[i];
       if (!f.isAlive) continue;
       
       let trail = this.trailPositions.get(f.id);
@@ -188,7 +138,7 @@ export class CanvasRenderer {
       }
       
       trail.push(f.position.copy());
-      if (trail.length > (this.options.trailLength || 20)) {
+      if (trail.length > maxLen) {
         trail.shift();
       }
     }
@@ -198,114 +148,54 @@ export class CanvasRenderer {
     if (!fish.isAlive) return;
     
     const ctx = this.ctx;
+    const x = fish.position.x;
+    const y = fish.position.y;
+    const size = fish.size;
     
-    // Draw trail
+    // Trail (simplified)
     if (this.options.showTrails) {
       const trail = this.trailPositions.get(fish.id);
       if (trail && trail.length > 1) {
-        ctx.save();
+        ctx.strokeStyle = fish.color + '30';
+        ctx.lineWidth = size * 0.25;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(trail[0].x, trail[0].y);
-        
         for (let i = 1; i < trail.length; i++) {
           ctx.lineTo(trail[i].x, trail[i].y);
         }
-        
-        ctx.strokeStyle = fish.color + '40';
-        ctx.lineWidth = fish.size * 0.3;
-        ctx.lineCap = 'round';
         ctx.stroke();
-        ctx.restore();
       }
     }
 
     ctx.save();
-    ctx.translate(fish.position.x, fish.position.y);
+    ctx.translate(x, y);
     ctx.rotate(fish.rotation);
 
-    // Tail fin animation
-    const tailWag = Math.sin(this.time * 15 + fish.position.x) * 0.15;
+    // Tail animation
+    const tailWag = Math.sin(this.time * 12 + x * 0.1) * 0.12;
 
-    // Glow effect
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = fish.color + '60';
-
-    // Fish body - more detailed shape
+    // Simple fish body - teardrop
     ctx.beginPath();
-    ctx.moveTo(fish.size * 1.3, 0); // nose
-    
-    // Upper body curve
-    ctx.quadraticCurveTo(
-      fish.size * 0.8, -fish.size * 0.4,
-      fish.size * 0.2, -fish.size * 0.5
-    );
-    
-    // Upper tail
-    ctx.quadraticCurveTo(
-      -fish.size * 0.3, -fish.size * 0.45,
-      -fish.size * 0.8 + tailWag * fish.size, -fish.size * 0.35
-    );
-    
-    // Tail tip
-    ctx.lineTo(-fish.size * 1.0 + tailWag * fish.size * 1.2, 0);
-    
-    // Lower tail
-    ctx.lineTo(-fish.size * 0.8 + tailWag * fish.size, fish.size * 0.35);
-    
-    // Lower body curve
-    ctx.quadraticCurveTo(
-      -fish.size * 0.3, fish.size * 0.45,
-      fish.size * 0.2, fish.size * 0.5
-    );
-    ctx.quadraticCurveTo(
-      fish.size * 0.8, fish.size * 0.4,
-      fish.size * 1.3, 0
-    );
+    ctx.moveTo(size * 1.2, 0);
+    ctx.quadraticCurveTo(size * 0.5, -size * 0.45, -size * 0.5 + tailWag * size, -size * 0.3);
+    ctx.lineTo(-size * 0.9 + tailWag * size * 1.2, 0);
+    ctx.lineTo(-size * 0.5 + tailWag * size, size * 0.3);
+    ctx.quadraticCurveTo(size * 0.5, size * 0.45, size * 1.2, 0);
     ctx.closePath();
 
-    // Gradient fill with shimmer
-    const shimmer = Math.sin(this.time * 3 + fish.position.x * 0.1) * 0.1;
-    const gradient = ctx.createLinearGradient(-fish.size, -fish.size, fish.size, fish.size);
-    gradient.addColorStop(0, fish.color + 'aa');
-    gradient.addColorStop(0.3 + shimmer, fish.color);
-    gradient.addColorStop(0.7, fish.color + 'ee');
-    gradient.addColorStop(1, fish.color + 'cc');
-    ctx.fillStyle = gradient;
+    // Simple gradient fill
+    ctx.fillStyle = fish.color;
     ctx.fill();
 
-    // Highlight stripe
-    ctx.beginPath();
-    ctx.moveTo(fish.size * 1.0, -fish.size * 0.1);
-    ctx.quadraticCurveTo(fish.size * 0.3, -fish.size * 0.25, -fish.size * 0.3, -fish.size * 0.15);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.lineWidth = fish.size * 0.08;
-    ctx.stroke();
-
-    // Dorsal fin
-    ctx.beginPath();
-    ctx.moveTo(fish.size * 0.3, -fish.size * 0.45);
-    ctx.quadraticCurveTo(fish.size * 0.1, -fish.size * 0.75, -fish.size * 0.2, -fish.size * 0.5);
-    ctx.lineTo(-fish.size * 0.1, -fish.size * 0.4);
-    ctx.fillStyle = fish.color + '90';
-    ctx.fill();
-
-    // Eye with more detail
-    ctx.shadowBlur = 0;
-    ctx.beginPath();
-    ctx.arc(fish.size * 0.6, -fish.size * 0.12, fish.size * 0.15, 0, Math.PI * 2);
+    // Eye
     ctx.fillStyle = '#fff';
-    ctx.fill();
-    
-    // Iris
     ctx.beginPath();
-    ctx.arc(fish.size * 0.62, -fish.size * 0.12, fish.size * 0.09, 0, Math.PI * 2);
-    ctx.fillStyle = '#1a1a2e';
+    ctx.arc(size * 0.5, -size * 0.12, size * 0.12, 0, Math.PI * 2);
     ctx.fill();
-    
-    // Eye highlight
+    ctx.fillStyle = '#111';
     ctx.beginPath();
-    ctx.arc(fish.size * 0.58, -fish.size * 0.16, fish.size * 0.04, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
+    ctx.arc(size * 0.52, -size * 0.12, size * 0.06, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -313,148 +203,58 @@ export class CanvasRenderer {
 
   drawPredator(predator: Predator) {
     const ctx = this.ctx;
+    const x = predator.position.x;
+    const y = predator.position.y;
+    const size = predator.size;
     
     ctx.save();
-    ctx.translate(predator.position.x, predator.position.y);
+    ctx.translate(x, y);
     ctx.rotate(predator.rotation);
 
-    // Animation
-    const tailWag = Math.sin(this.time * 8) * 0.1;
-    const bodyUndulate = Math.sin(this.time * 4) * 0.02;
+    const tailWag = Math.sin(this.time * 6) * 0.08;
 
-    // Shadow/glow
-    ctx.shadowBlur = 25;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
-    ctx.shadowOffsetY = 5;
-
-    // Main body - sleek shark shape
+    // Simplified shark shape
     ctx.beginPath();
-    ctx.moveTo(predator.size * 1.5, 0); // nose
-    
-    // Upper body
+    ctx.moveTo(size * 1.4, 0);
     ctx.bezierCurveTo(
-      predator.size * 1.2, -predator.size * 0.3,
-      predator.size * 0.6, -predator.size * 0.5,
-      predator.size * 0.2, -predator.size * 0.55
+      size * 0.8, -size * 0.35,
+      size * 0.2, -size * 0.5,
+      -size * 0.2, -size * 0.45
     );
-    
     // Dorsal fin
-    ctx.quadraticCurveTo(
-      predator.size * 0.1, -predator.size * 0.6,
-      predator.size * 0.0, -predator.size * 1.1
-    );
-    ctx.quadraticCurveTo(
-      -predator.size * 0.15, -predator.size * 0.7,
-      -predator.size * 0.2, -predator.size * 0.5
-    );
-    
-    // Upper tail
-    ctx.bezierCurveTo(
-      -predator.size * 0.5, -predator.size * 0.55 + bodyUndulate * predator.size,
-      -predator.size * 0.8, -predator.size * 0.45 + tailWag * predator.size,
-      -predator.size * 1.1 + tailWag * predator.size * 1.5, -predator.size * 0.35
-    );
-    
-    // Tail tip
-    ctx.lineTo(-predator.size * 1.3 + tailWag * predator.size * 2, 0);
-    
-    // Lower tail
-    ctx.lineTo(-predator.size * 1.1 + tailWag * predator.size * 1.5, predator.size * 0.25);
-    
-    // Lower body
-    ctx.bezierCurveTo(
-      -predator.size * 0.6, predator.size * 0.35 + bodyUndulate * predator.size,
-      -predator.size * 0.2, predator.size * 0.45,
-      predator.size * 0.4, predator.size * 0.4
-    );
-    
-    // Pectoral fin
-    ctx.quadraticCurveTo(
-      predator.size * 0.6, predator.size * 0.5,
-      predator.size * 0.8, predator.size * 0.35
-    );
-    ctx.quadraticCurveTo(
-      predator.size * 1.0, predator.size * 0.2,
-      predator.size * 1.5, 0
-    );
+    ctx.lineTo(-size * 0.1, -size * 0.9);
+    ctx.lineTo(-size * 0.3, -size * 0.45);
+    // Tail
+    ctx.lineTo(-size * 1.0 + tailWag * size * 1.5, -size * 0.25);
+    ctx.lineTo(-size * 1.1 + tailWag * size * 2, 0);
+    ctx.lineTo(-size * 1.0 + tailWag * size * 1.5, size * 0.2);
+    // Bottom
+    ctx.quadraticCurveTo(size * 0.3, size * 0.4, size * 1.4, 0);
     ctx.closePath();
 
-    // Gradient fill - sleek shark
-    const gradient = ctx.createLinearGradient(0, -predator.size, 0, predator.size);
-    gradient.addColorStop(0, '#5a6a7a');
-    gradient.addColorStop(0.2, '#4a5a6a');
-    gradient.addColorStop(0.5, '#3a4a5a');
-    gradient.addColorStop(0.8, '#2a3a4a');
-    gradient.addColorStop(1, '#1a2a3a');
+    // Gradient fill
+    const gradient = ctx.createLinearGradient(0, -size, 0, size);
+    gradient.addColorStop(0, '#556677');
+    gradient.addColorStop(0.5, '#334455');
+    gradient.addColorStop(1, '#223344');
     ctx.fillStyle = gradient;
     ctx.fill();
 
-    // Belly highlight
+    // Eye
+    ctx.fillStyle = '#ff3333';
     ctx.beginPath();
-    ctx.ellipse(0, predator.size * 0.15, predator.size * 0.9, predator.size * 0.2, 0, 0, Math.PI);
-    ctx.fillStyle = 'rgba(200, 220, 240, 0.15)';
+    ctx.ellipse(size * 0.85, -size * 0.1, size * 0.1, size * 0.06, -0.2, 0, Math.PI * 2);
     ctx.fill();
-
-    // Gills
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(predator.size * (0.6 - i * 0.15), -predator.size * 0.2);
-      ctx.quadraticCurveTo(
-        predator.size * (0.55 - i * 0.15), 0,
-        predator.size * (0.6 - i * 0.15), predator.size * 0.2
-      );
-      ctx.stroke();
-    }
-
-    // Eye - menacing
-    ctx.beginPath();
-    ctx.ellipse(predator.size * 0.9, -predator.size * 0.1, predator.size * 0.12, predator.size * 0.08, -0.3, 0, Math.PI * 2);
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fill();
-    
-    // Eye glow
-    ctx.beginPath();
-    ctx.ellipse(predator.size * 0.9, -predator.size * 0.1, predator.size * 0.08, predator.size * 0.05, -0.3, 0, Math.PI * 2);
-    ctx.fillStyle = '#ff4444';
-    ctx.fill();
-    
-    // Eye highlight
-    ctx.beginPath();
-    ctx.arc(predator.size * 0.88, -predator.size * 0.13, predator.size * 0.02, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
-    ctx.fill();
-
-    // Teeth hint
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const tx = predator.size * (1.3 - i * 0.05);
-      ctx.moveTo(tx, -predator.size * 0.02);
-      ctx.lineTo(tx + predator.size * 0.02, predator.size * 0.05);
-      ctx.lineTo(tx + predator.size * 0.04, -predator.size * 0.02);
-    }
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.lineWidth = 0.5;
-    ctx.stroke();
 
     ctx.restore();
 
-    // Player indicator glow
+    // Player indicator
     if (predator.isPlayerControlled) {
-      ctx.save();
       ctx.beginPath();
-      ctx.arc(predator.position.x, predator.position.y, predator.size * 2, 0, Math.PI * 2);
-      const glowGradient = ctx.createRadialGradient(
-        predator.position.x, predator.position.y, predator.size * 0.5,
-        predator.position.x, predator.position.y, predator.size * 2
-      );
-      glowGradient.addColorStop(0, 'rgba(59, 130, 246, 0.2)');
-      glowGradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
-      ctx.fillStyle = glowGradient;
-      ctx.fill();
-      ctx.restore();
+      ctx.arc(x, y, size * 1.8, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
   }
 
@@ -462,32 +262,20 @@ export class CanvasRenderer {
     const ctx = this.ctx;
     ctx.save();
     
-    // Stats panel - subtle bottom bar
-    const panelHeight = 32;
-    const gradient = ctx.createLinearGradient(0, this.height - panelHeight, 0, this.height);
+    // Simple bottom bar
+    const gradient = ctx.createLinearGradient(0, this.height - 28, 0, this.height);
     gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    gradient.addColorStop(1, 'rgba(0, 20, 40, 0.6)');
+    gradient.addColorStop(1, 'rgba(0, 20, 40, 0.5)');
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, this.height - panelHeight, this.width, panelHeight);
+    ctx.fillRect(0, this.height - 28, this.width, 28);
     
-    // Stats text
-    ctx.font = '12px "SF Mono", "Monaco", "Consolas", monospace';
+    // Stats
+    ctx.font = '11px "SF Mono", Monaco, monospace';
     ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(150, 200, 255, 0.7)';
     
-    const stats_text = [
-      `🐟 ${stats.fishCount}`,
-      `💀 ${stats.captured}`,
-      `⚡ ${stats.fps} FPS`
-    ];
-    
-    const totalWidth = stats_text.reduce((sum, text) => sum + ctx.measureText(text).width + 40, 0);
-    let x = (this.width - totalWidth) / 2;
-    
-    for (const text of stats_text) {
-      ctx.fillStyle = 'rgba(150, 200, 255, 0.8)';
-      ctx.fillText(text, x, this.height - 16);
-      x += ctx.measureText(text).width + 40;
-    }
+    const text = `🐟 ${stats.fishCount}  💀 ${stats.captured}  ⚡ ${stats.fps} FPS`;
+    ctx.fillText(text, (this.width - ctx.measureText(text).width) / 2, this.height - 14);
     
     ctx.restore();
   }

@@ -4,56 +4,73 @@ import { Vector } from './Vector';
 export class SimulationEngine {
   params: SimulationParams;
   private spatialGrid: Map<string, (Fish | Predator)[]> = new Map();
-  private cellSize: number = 50;
+  private cellSize: number = 60; // Slightly larger cells for better performance
 
   constructor(params: SimulationParams = DEFAULT_PARAMS) {
     this.params = params;
   }
 
   update(fish: Fish[], predators: Predator[], _deltaTime: number = 1) {
-    // Update spatial grid
-    this.buildSpatialGrid([...fish.filter(f => f.isAlive), ...predators]);
+    const aliveFish: Fish[] = [];
+    for (let i = 0; i < fish.length; i++) {
+      if (fish[i].isAlive) aliveFish.push(fish[i]);
+    }
+    
+    // Update spatial grid with alive fish only
+    this.buildSpatialGrid(aliveFish, predators);
 
-    // Update fish
-    for (const f of fish) {
-      if (!f.isAlive) continue;
-      this.updateFish(f, predators);
+    // Update fish in batches
+    for (let i = 0; i < aliveFish.length; i++) {
+      this.updateFish(aliveFish[i], predators);
     }
 
     // Update predators
-    for (const predator of predators) {
-      this.updatePredator(predator, fish);
+    for (let i = 0; i < predators.length; i++) {
+      this.updatePredator(predators[i], aliveFish);
     }
 
-    // Check captures
-    this.checkCaptures(fish, predators);
+    // Check captures (optimized)
+    this.checkCapturesOptimized(aliveFish, predators);
 
     // Apply physics
-    for (const f of fish) {
-      if (!f.isAlive) continue;
-      this.applyPhysics(f);
+    for (let i = 0; i < aliveFish.length; i++) {
+      this.applyPhysics(aliveFish[i]);
     }
-    for (const predator of predators) {
-      this.applyPhysics(predator);
+    for (let i = 0; i < predators.length; i++) {
+      this.applyPhysics(predators[i]);
     }
   }
 
-  private buildSpatialGrid(entities: (Fish | Predator)[]) {
+  private buildSpatialGrid(aliveFish: Fish[], predators: Predator[]) {
     this.spatialGrid.clear();
     
-    for (const entity of entities) {
-      const key = this.getCellKey(entity.position);
-      if (!this.spatialGrid.has(key)) {
-        this.spatialGrid.set(key, []);
+    // Add fish
+    for (let i = 0; i < aliveFish.length; i++) {
+      const entity = aliveFish[i];
+      const cellX = Math.floor(entity.position.x / this.cellSize);
+      const cellY = Math.floor(entity.position.y / this.cellSize);
+      const key = cellX * 10000 + cellY; // Numeric key is faster
+      let cell = this.spatialGrid.get(String(key));
+      if (!cell) {
+        cell = [];
+        this.spatialGrid.set(String(key), cell);
       }
-      this.spatialGrid.get(key)!.push(entity);
+      cell.push(entity);
     }
-  }
-
-  private getCellKey(position: Vector): string {
-    const cellX = Math.floor(position.x / this.cellSize);
-    const cellY = Math.floor(position.y / this.cellSize);
-    return `${cellX},${cellY}`;
+    
+    // Add predators
+    for (let i = 0; i < predators.length; i++) {
+      const entity = predators[i];
+      const cellX = Math.floor(entity.position.x / this.cellSize);
+      const cellY = Math.floor(entity.position.y / this.cellSize);
+      const key = cellX * 10000 + cellY;
+      let cell = this.spatialGrid.get(String(key));
+      if (!cell) {
+        cell = [];
+        this.spatialGrid.set(String(key), cell);
+      }
+      cell.push(entity);
+    }
   }
 
   getNeighbors<T extends Fish | Predator>(entity: T, radius: number): T[] {
@@ -61,16 +78,20 @@ export class SimulationEngine {
     const cellX = Math.floor(entity.position.x / this.cellSize);
     const cellY = Math.floor(entity.position.y / this.cellSize);
     const cellsToCheck = Math.ceil(radius / this.cellSize);
+    const radiusSq = radius * radius;
 
     for (let dx = -cellsToCheck; dx <= cellsToCheck; dx++) {
       for (let dy = -cellsToCheck; dy <= cellsToCheck; dy++) {
-        const key = `${cellX + dx},${cellY + dy}`;
+        const key = String((cellX + dx) * 10000 + (cellY + dy));
         const cell = this.spatialGrid.get(key);
         if (cell) {
-          for (const other of cell) {
+          for (let i = 0; i < cell.length; i++) {
+            const other = cell[i];
             if (other.id === entity.id) continue;
-            const d = Vector.dist(entity.position, other.position);
-            if (d < radius && d > 0) {
+            const dx = other.position.x - entity.position.x;
+            const dy = other.position.y - entity.position.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < radiusSq && distSq > 0) {
               neighbors.push(other as T);
             }
           }
@@ -83,37 +104,40 @@ export class SimulationEngine {
 
   private updateFish(fish: Fish, predators: Predator[]) {
     // Get neighbors
-    const neighbors = this.getNeighbors(fish, fish.perceptionRadius).filter(
-      (n) => 'isAlive' in n && n.isAlive
-    ) as Fish[];
+    const neighbors = this.getNeighbors(fish, fish.perceptionRadius);
 
-    // Boids behaviors
-    const separation = this.separation(fish, neighbors);
-    const alignment = this.alignment(fish, neighbors);
-    const cohesion = this.cohesion(fish, neighbors);
+    // Calculate steering forces (inlined for performance)
+    const separation = this.calculateSeparation(fish, neighbors);
+    const alignment = this.calculateAlignment(fish, neighbors);
+    const cohesion = this.calculateCohesion(fish, neighbors);
+    const evasion = this.calculateEvasion(fish, predators);
 
-    // Evasion from predators
-    const evasion = this.evasion(fish, predators);
-
-    // Apply weights
-    fish.acceleration = new Vector(0, 0);
-    fish.acceleration.add(separation.mult(this.params.separationWeight));
-    fish.acceleration.add(alignment.mult(this.params.alignmentWeight));
-    fish.acceleration.add(cohesion.mult(this.params.cohesionWeight));
-    fish.acceleration.add(evasion.mult(this.params.evasionWeight));
+    // Apply weights and combine
+    fish.acceleration.set(0, 0);
+    fish.acceleration.addScaled(separation, this.params.separationWeight);
+    fish.acceleration.addScaled(alignment, this.params.alignmentWeight);
+    fish.acceleration.addScaled(cohesion, this.params.cohesionWeight);
+    fish.acceleration.addScaled(evasion, this.params.evasionWeight);
   }
 
-  private separation(fish: Fish, neighbors: Fish[]): Vector {
+  private calculateSeparation(fish: Fish, neighbors: (Fish | Predator)[]): Vector {
     const steer = new Vector(0, 0);
     let count = 0;
 
-    for (const neighbor of neighbors) {
-      const d = Vector.dist(fish.position, neighbor.position);
-      if (d > 0 && d < fish.separationRadius) {
-        const diff = Vector.sub(fish.position, neighbor.position);
-        diff.normalize();
-        diff.div(d); // Weight by distance
-        steer.add(diff);
+    for (let i = 0; i < neighbors.length; i++) {
+      const other = neighbors[i];
+      if (!('isAlive' in other)) continue;
+      
+      const dx = fish.position.x - other.position.x;
+      const dy = fish.position.y - other.position.y;
+      const dSq = dx * dx + dy * dy;
+      const separationRadiusSq = fish.separationRadius * fish.separationRadius;
+      
+      if (dSq > 0 && dSq < separationRadiusSq) {
+        const d = Math.sqrt(dSq);
+        // Weight by distance (closer = stronger)
+        steer.x += dx / d / d * 10;
+        steer.y += dy / d / d * 10;
         count++;
       }
     }
@@ -122,107 +146,129 @@ export class SimulationEngine {
       steer.div(count);
       steer.setMag(this.params.fishSpeed);
       steer.sub(fish.velocity);
-      steer.limit(0.3); // Max force
+      steer.limit(0.5);
     }
 
     return steer;
   }
 
-  private alignment(fish: Fish, neighbors: Fish[]): Vector {
-    const avgVelocity = new Vector(0, 0);
+  private calculateAlignment(fish: Fish, neighbors: (Fish | Predator)[]): Vector {
+    const avgVel = new Vector(0, 0);
+    let count = 0;
 
-    if (neighbors.length === 0) return avgVelocity;
-
-    for (const neighbor of neighbors) {
-      avgVelocity.add(neighbor.velocity);
+    for (let i = 0; i < neighbors.length; i++) {
+      const other = neighbors[i];
+      if (!('isAlive' in other) || !other.isAlive) continue;
+      
+      avgVel.x += other.velocity.x;
+      avgVel.y += other.velocity.y;
+      count++;
     }
 
-    avgVelocity.div(neighbors.length);
-    avgVelocity.setMag(this.params.fishSpeed);
-    
-    const steer = Vector.sub(avgVelocity, fish.velocity);
-    steer.limit(0.2); // Max force
+    if (count > 0) {
+      avgVel.div(count);
+      avgVel.setMag(this.params.fishSpeed);
+      avgVel.sub(fish.velocity);
+      avgVel.limit(0.3);
+    }
 
-    return steer;
+    return avgVel;
   }
 
-  private cohesion(fish: Fish, neighbors: Fish[]): Vector {
+  private calculateCohesion(fish: Fish, neighbors: (Fish | Predator)[]): Vector {
     const center = new Vector(0, 0);
+    let count = 0;
 
-    if (neighbors.length === 0) return center;
-
-    for (const neighbor of neighbors) {
-      center.add(neighbor.position);
+    for (let i = 0; i < neighbors.length; i++) {
+      const other = neighbors[i];
+      if (!('isAlive' in other) || !other.isAlive) continue;
+      
+      center.x += other.position.x;
+      center.y += other.position.y;
+      count++;
     }
 
-    center.div(neighbors.length);
-    return this.seek(fish, center, 0.1);
+    if (count > 0) {
+      center.div(count);
+      const desired = Vector.sub(center, fish.position);
+      desired.setMag(this.params.fishSpeed);
+      desired.sub(fish.velocity);
+      desired.limit(0.3);
+      return desired;
+    }
+
+    return center;
   }
 
-  private evasion(fish: Fish, predators: Predator[]): Vector {
+  private calculateEvasion(fish: Fish, predators: Predator[]): Vector {
     const steer = new Vector(0, 0);
+    const evasionRadius = 150;
 
-    for (const predator of predators) {
-      const d = Vector.dist(fish.position, predator.position);
-      if (d < this.params.evasionRadius) {
-        const flee = Vector.sub(fish.position, predator.position);
-        flee.normalize();
-        flee.mult(this.params.fishSpeed * 1.5); // Boost speed when fleeing
-        const force = Vector.sub(flee, fish.velocity);
-        force.limit(0.5);
-        // Stronger evasion when predator is closer
-        const strength = 1 - d / this.params.evasionRadius;
-        force.mult(strength);
-        steer.add(force);
+    for (let i = 0; i < predators.length; i++) {
+      const predator = predators[i];
+      const dx = fish.position.x - predator.position.x;
+      const dy = fish.position.y - predator.position.y;
+      const dSq = dx * dx + dy * dy;
+      
+      if (dSq < evasionRadius * evasionRadius && dSq > 0) {
+        const d = Math.sqrt(dSq);
+        // Stronger evasion when closer
+        const strength = (evasionRadius - d) / evasionRadius;
+        steer.x += dx / d * strength * this.params.evasionWeight;
+        steer.y += dy / d * strength * this.params.evasionWeight;
       }
     }
 
+    if (steer.mag() > 0) {
+      steer.setMag(this.params.fishSpeed);
+      steer.sub(fish.velocity);
+      steer.limit(0.8);
+    }
+
     return steer;
   }
 
-  private seek(entity: Fish | Predator, target: Vector, maxForce: number): Vector {
-    const desired = Vector.sub(target, entity.position);
-    desired.setMag(this.params.fishSpeed);
-    const steer = Vector.sub(desired, entity.velocity);
-    steer.limit(maxForce);
-    return steer;
-  }
-
-  private updatePredator(predator: Predator, fish: Fish[]) {
-    // Skip update for player-controlled predators - player handles movement via external input
+  private updatePredator(predator: Predator, aliveFish: Fish[]) {
+    // Player controlled predator doesn't need AI
     if (predator.isPlayerControlled) return;
 
-    // Simple chase behavior - target nearest fish
-    const aliveFish = fish.filter(f => f.isAlive);
-    if (aliveFish.length === 0) return;
-
+    // Find nearest fish (optimized)
     let nearest: Fish | null = null;
-    let nearestDist = Infinity;
+    let nearestDistSq = Infinity;
 
-    for (const f of aliveFish) {
-      const d = Vector.dist(predator.position, f.position);
-      if (d < nearestDist) {
-        nearestDist = d;
+    for (let i = 0; i < aliveFish.length; i++) {
+      const f = aliveFish[i];
+      const dx = f.position.x - predator.position.x;
+      const dy = f.position.y - predator.position.y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < nearestDistSq) {
+        nearestDistSq = dSq;
         nearest = f;
       }
     }
 
     if (nearest) {
-      const desired = Vector.sub(nearest.position, predator.position);
-      desired.setMag(this.params.predatorSpeed);
-      const steer = Vector.sub(desired, predator.velocity);
-      steer.limit(0.4);
-      predator.acceleration = steer;
+      predator.acceleration.x = (nearest.position.x - predator.position.x) / Math.sqrt(nearestDistSq) * 0.4;
+      predator.acceleration.y = (nearest.position.y - predator.position.y) / Math.sqrt(nearestDistSq) * 0.4;
+      predator.acceleration.limit(0.4);
     }
   }
 
-  private checkCaptures(fish: Fish[], predators: Predator[]) {
-    for (const predator of predators) {
-      for (const f of fish) {
-        if (!f.isAlive) continue;
-        const d = Vector.dist(predator.position, f.position);
-        if (d < this.params.captureRadius) {
-          f.isAlive = false;
+  private checkCapturesOptimized(aliveFish: Fish[], predators: Predator[]) {
+    const captureRadiusSq = this.params.captureRadius * this.params.captureRadius;
+    
+    for (let p = 0; p < predators.length; p++) {
+      const predator = predators[p];
+      for (let f = 0; f < aliveFish.length; f++) {
+        const fish = aliveFish[f];
+        if (!fish.isAlive) continue;
+        
+        const dx = fish.position.x - predator.position.x;
+        const dy = fish.position.y - predator.position.y;
+        const dSq = dx * dx + dy * dy;
+        
+        if (dSq < captureRadiusSq) {
+          fish.isAlive = false;
           predator.captures++;
         }
       }
@@ -231,63 +277,71 @@ export class SimulationEngine {
 
   private applyPhysics(entity: Fish | Predator) {
     // Update velocity
-    entity.velocity.add(entity.acceleration);
+    entity.velocity.x += entity.acceleration.x;
+    entity.velocity.y += entity.acceleration.y;
     
     // Limit speed
     const maxSpeed = 'isAlive' in entity ? this.params.fishSpeed : this.params.predatorSpeed;
-    entity.velocity.limit(maxSpeed);
-
-    // Update position
-    entity.position.add(entity.velocity);
-
-    // Update rotation based on velocity
-    if (entity.velocity.mag() > 0.1) {
-      entity.rotation = entity.velocity.heading();
+    const speedSq = entity.velocity.x * entity.velocity.x + entity.velocity.y * entity.velocity.y;
+    if (speedSq > maxSpeed * maxSpeed) {
+      const scale = maxSpeed / Math.sqrt(speedSq);
+      entity.velocity.x *= scale;
+      entity.velocity.y *= scale;
     }
 
-    // Boundary bouncing (like aquarium walls)
+    // Update position
+    entity.position.x += entity.velocity.x;
+    entity.position.y += entity.velocity.y;
+
+    // Update rotation
+    const speed = Math.sqrt(entity.velocity.x * entity.velocity.x + entity.velocity.y * entity.velocity.y);
+    if (speed > 0.1) {
+      entity.rotation = Math.atan2(entity.velocity.y, entity.velocity.x);
+    }
+
+    // Boundary
     this.bounceBoundaries(entity);
   }
 
   private bounceBoundaries(entity: Fish | Predator) {
-    const wallMargin = 5; // Hard boundary - fish can't go beyond this
-    const repulsionZone = 60; // Zone before boundary where repulsion starts
-    const bounceForce = 4.0; // Increased repulsion strength
+    const margin = 5;
+    const repulsionZone = 60;
+    const bounceForce = 4.0;
     
-    // Left boundary
-    if (entity.position.x < repulsionZone) {
-      const force = Math.pow((repulsionZone - entity.position.x) / repulsionZone, 2);
+    const x = entity.position.x;
+    const y = entity.position.y;
+    const w = this.params.boundsWidth;
+    const h = this.params.boundsHeight;
+
+    if (x < repulsionZone) {
+      const force = ((repulsionZone - x) / repulsionZone) ** 2;
       entity.acceleration.x += bounceForce * force;
-      // Hard clamp to stay in bounds
-      if (entity.position.x < wallMargin) {
-        entity.position.x = wallMargin;
+      if (x < margin) {
+        entity.position.x = margin;
         entity.velocity.x = Math.abs(entity.velocity.x) * 0.8;
       }
     }
-    // Right boundary
-    if (entity.position.x > this.params.boundsWidth - repulsionZone) {
-      const force = Math.pow((entity.position.x - (this.params.boundsWidth - repulsionZone)) / repulsionZone, 2);
+    if (x > w - repulsionZone) {
+      const force = ((x - (w - repulsionZone)) / repulsionZone) ** 2;
       entity.acceleration.x -= bounceForce * force;
-      if (entity.position.x > this.params.boundsWidth - wallMargin) {
-        entity.position.x = this.params.boundsWidth - wallMargin;
+      if (x > w - margin) {
+        entity.position.x = w - margin;
         entity.velocity.x = -Math.abs(entity.velocity.x) * 0.8;
       }
     }
-    // Top boundary
-    if (entity.position.y < repulsionZone) {
-      const force = Math.pow((repulsionZone - entity.position.y) / repulsionZone, 2);
+    if (y < repulsionZone) {
+      const force = ((repulsionZone - y) / repulsionZone) ** 2;
       entity.acceleration.y += bounceForce * force;
-      if (entity.position.y < wallMargin) {
-        entity.position.y = wallMargin;
+      if (y < margin) {
+        entity.position.y = margin;
         entity.velocity.y = Math.abs(entity.velocity.y) * 0.8;
       }
     }
-    // Bottom boundary
-    if (entity.position.y > this.params.boundsHeight - repulsionZone) {
-      const force = Math.pow((entity.position.y - (this.params.boundsHeight - repulsionZone)) / repulsionZone, 2);
+    if (y > h - repulsionZone) {
+      const force = ((y - (h - repulsionZone)) / repulsionZone) ** 2;
       entity.acceleration.y -= bounceForce * force;
-      if (entity.position.y > this.params.boundsHeight - wallMargin) {
-        entity.position.y = this.params.boundsHeight - wallMargin;
+      if (y > h - margin) {
+        entity.position.y = h - margin;
         entity.velocity.y = -Math.abs(entity.velocity.y) * 0.8;
       }
     }

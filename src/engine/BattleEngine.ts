@@ -137,7 +137,10 @@ export class BattleEngine {
 
       case 'predictive':
         // Aim ahead of target based on prediction factor
-        const prediction = Vector.mult(target.velocity, this.predatorStrategy.predictionFactor);
+        const prediction = new Vector(
+          target.velocity.x * this.predatorStrategy.predictionFactor,
+          target.velocity.y * this.predatorStrategy.predictionFactor
+        );
         desired = Vector.sub(Vector.add(target.position, prediction), predator.position);
         break;
 
@@ -145,7 +148,10 @@ export class BattleEngine {
         this.zigzagPhase += 0.15;
         const zigzagOffset = Math.sin(this.zigzagPhase) * 30;
         const perpDir = new Vector(-target.velocity.y, target.velocity.x).normalize();
-        const zigzagTarget = Vector.add(target.position, Vector.mult(perpDir, zigzagOffset));
+        const zigzagTarget = Vector.add(target.position, new Vector(
+          perpDir.x * zigzagOffset,
+          perpDir.y * zigzagOffset
+        ));
         desired = Vector.sub(zigzagTarget, predator.position);
         break;
 

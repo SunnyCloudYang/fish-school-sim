@@ -31,7 +31,6 @@ interface SimulationStore extends GameState {
   setParams: (params: Partial<SimulationParams>) => void;
   setMode: (mode: 'control' | 'observe' | 'battle') => void;
   setKeyState: (key: keyof KeyState, pressed: boolean) => void;
-  applyPlayerInput: () => void;
   setVisualOptions: (options: Partial<VisualOptions>) => void;
 }
 
@@ -87,12 +86,30 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
   },
 
   update: () => {
-    const { fish, predators, engine, frame, isPaused, mode } = get();
+    const state = get();
+    const { fish, predators, engine, frame, isPaused, mode, keyState } = state;
     if (isPaused) return;
 
     // Apply player input if in control mode
     if (mode === 'control') {
-      get().applyPlayerInput();
+      const playerPredator = predators.find(p => p.isPlayerControlled);
+      if (playerPredator) {
+        const acceleration = new Vector(0, 0);
+        const accelRate = 0.8;
+        const boostMultiplier = keyState.boost ? 1.8 : 1.0;
+
+        if (keyState.up) acceleration.y -= accelRate;
+        if (keyState.down) acceleration.y += accelRate;
+        if (keyState.left) acceleration.x -= accelRate;
+        if (keyState.right) acceleration.x += accelRate;
+
+        if (keyState.boost) {
+          acceleration.mult(boostMultiplier);
+        }
+
+        acceleration.limit(1.0);
+        playerPredator.acceleration = acceleration;
+      }
     }
 
     engine.update(fish, predators);
@@ -100,18 +117,20 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     const aliveFish = fish.filter(f => f.isAlive);
     const totalCaptured = predators.reduce((sum, p) => sum + p.captures, 0);
     
-    set({
-      fish: [...fish],
-      predators: [...predators],
-      frame: frame + 1,
-      stats: {
-        initialFishCount: get().stats.initialFishCount,
-        capturedFish: totalCaptured,
-        survivalRate: aliveFish.length / get().stats.initialFishCount,
-        captureRate: totalCaptured / ((frame + 1) / 60),
-        duration: (frame + 1) / 60,
-      },
-    });
+    // Direct mutation for performance
+    state.fish = [...fish];
+    state.predators = [...predators];
+    state.frame = frame + 1;
+    state.stats = {
+      initialFishCount: state.stats.initialFishCount,
+      capturedFish: totalCaptured,
+      survivalRate: aliveFish.length / state.stats.initialFishCount,
+      captureRate: totalCaptured / ((frame + 1) / 60),
+      duration: (frame + 1) / 60,
+    };
+    
+    // Trigger re-render
+    set({ frame: state.frame });
   },
 
   togglePause: () => {
@@ -132,7 +151,6 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
 
   setMode: (mode) => {
     set({ mode });
-    // Reinitialize to create predator with correct control mode
     get().init();
   },
 
@@ -140,33 +158,6 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     set(state => ({
       keyState: { ...state.keyState, [key]: pressed }
     }));
-  },
-
-  applyPlayerInput: () => {
-    const { predators, keyState } = get();
-    const playerPredator = predators.find(p => p.isPlayerControlled);
-    
-    if (!playerPredator) return;
-
-    const acceleration = new Vector(0, 0);
-    const accelRate = 0.8;
-    const boostMultiplier = keyState.boost ? 1.8 : 1.0;
-
-    if (keyState.up) acceleration.y -= accelRate;
-    if (keyState.down) acceleration.y += accelRate;
-    if (keyState.left) acceleration.x -= accelRate;
-    if (keyState.right) acceleration.x += accelRate;
-
-    // Apply boost
-    if (keyState.boost) {
-      acceleration.mult(boostMultiplier);
-    }
-
-    // Limit acceleration
-    acceleration.limit(1.0);
-    
-    // Directly set acceleration on player predator
-    playerPredator.acceleration = acceleration;
   },
 
   setVisualOptions: (options) => {
