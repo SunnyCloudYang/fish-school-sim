@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ocean-deep: #0a1628;
+  --color-ocean-mid: #0d2137;
+  --color-ocean-light: #1a3a5c;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #0a1628;
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+}
