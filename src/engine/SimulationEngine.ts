@@ -28,7 +28,7 @@ export class SimulationEngine {
 
     // Update predators (including chase system)
     for (let i = 0; i < predators.length; i++) {
-      this.updatePredator(predators[i], aliveFish);
+      this.updatePredator(predators[i], aliveFish, predators);
     }
 
     // Check captures
@@ -308,7 +308,7 @@ export class SimulationEngine {
     return steer;
   }
 
-  private updatePredator(predator: Predator, aliveFish: Fish[]) {
+  private updatePredator(predator: Predator, aliveFish: Fish[], allPredators: Predator[]) {
     // Player controlled predator doesn't need AI
     if (predator.isPlayerControlled) return;
 
@@ -328,6 +328,25 @@ export class SimulationEngine {
           predator.isChasing = false;
           predator.chaseTarget = null;
         }
+      }
+    }
+
+    // ========== 捕食者之间的避让 ==========
+    const avoidanceRadius = 80;
+    const avoidanceForce = 0.6;
+    for (let i = 0; i < allPredators.length; i++) {
+      const other = allPredators[i];
+      if (other.id === predator.id || other.isPlayerControlled) continue;
+      
+      const dx = predator.position.x - other.position.x;
+      const dy = predator.position.y - other.position.y;
+      const distSq = dx * dx + dy * dy;
+      
+      if (distSq < avoidanceRadius * avoidanceRadius && distSq > 0) {
+        const dist = Math.sqrt(distSq);
+        const strength = (avoidanceRadius - dist) / avoidanceRadius * avoidanceForce;
+        predator.acceleration.x += (dx / dist) * strength;
+        predator.acceleration.y += (dy / dist) * strength;
       }
     }
 
