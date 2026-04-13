@@ -35,6 +35,8 @@ export interface Predator extends Entity {
   chaseStartFrame: number;       // 开始追逐的帧
   maxChaseFrames: number;         // 最大追逐帧数
   isChasing: boolean;            // 是否在追逐
+  lastGiveUpTargetId: string;    // 上次放弃的目标ID
+  lastGiveUpFrame: number;       // 放弃目标的帧（用于冷却期）
 }
 
 // Simulation parameters

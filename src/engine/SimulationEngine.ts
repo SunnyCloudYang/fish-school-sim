@@ -313,24 +313,29 @@ export class SimulationEngine {
     if (predator.isPlayerControlled) return;
 
     // ========== 追逐上限系统 ==========
+    // 检查当前追逐是否超时
     if (predator.isChasing && predator.chaseTarget) {
-      // 检查是否追丢（目标死亡或距离太远）
+      const chaseFrames = this.frameCount - predator.chaseStartFrame;
+      
       if (!predator.chaseTarget.isAlive) {
         // 目标死亡，放弃追逐
         predator.isChasing = false;
         predator.chaseTarget = null;
-        // 立即寻找新目标（不游走）
-      } else {
-        // 检查追逐时间
-        const chaseFrames = this.frameCount - predator.chaseStartFrame;
-        if (chaseFrames > predator.maxChaseFrames) {
-          // 超过最大追逐时间，放弃并立即找新目标
-          predator.isChasing = false;
-          predator.chaseTarget = null;
-        }
+      } else if (chaseFrames > predator.maxChaseFrames) {
+        // 超过最大追逐时间，放弃
+        predator.lastGiveUpTargetId = predator.chaseTarget.id;
+        predator.lastGiveUpFrame = this.frameCount;
+        predator.isChasing = false;
+        predator.chaseTarget = null;
       }
     }
 
+    // ========== 追逐冷却期 ==========
+    // 放弃目标后有短暂冷却期，期间鲨鱼会慢下来但不追这个目标
+    const giveUpCooldown = 60; // 1秒冷却
+    const inCooldown = predator.lastGiveUpTargetId && 
+      (this.frameCount - predator.lastGiveUpFrame) < giveUpCooldown;
+    
     // ========== 捕食者之间的避让 ==========
     const avoidanceRadius = 80;
     const avoidanceForce = 0.6;
@@ -350,7 +355,14 @@ export class SimulationEngine {
       }
     }
 
-    // 寻找新目标
+    // 如果还在冷却期内，减慢速度并继续避让，然后返回
+    if (inCooldown) {
+      predator.acceleration.x *= 0.3;
+      predator.acceleration.y *= 0.3;
+      return;
+    }
+
+    // ========== 寻找新目标 ==========
     let nearest: Fish | null = null;
     let nearestDistSq = Infinity;
 
@@ -369,12 +381,11 @@ export class SimulationEngine {
     }
 
     if (nearest) {
-      // 开始或继续追逐
-      if (!predator.isChasing || predator.chaseTarget?.id !== nearest.id) {
-        predator.chaseTarget = nearest;
-        predator.chaseStartFrame = this.frameCount;
-        predator.isChasing = true;
-      }
+      // 开始追逐
+      predator.chaseTarget = nearest;
+      predator.chaseStartFrame = this.frameCount;
+      predator.isChasing = true;
+      predator.lastGiveUpTargetId = ''; // 开始新追逐，清空放弃记录
       
       // 追踪目标
       const dx = nearest.position.x - predator.position.x;
