@@ -6,61 +6,66 @@ export default function ControlPanel() {
   const aliveFish = stats.initialFishCount - stats.capturedFish;
 
   return (
-    <div className="absolute top-4 right-4 bg-ocean-mid/90 backdrop-blur-sm rounded-lg p-4 text-white min-w-[280px] shadow-xl border border-white/10">
-      <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-        <span>🐟</span> Fish School Sim
-      </h2>
-
-      {/* Stats */}
-      <div className="mb-4 p-3 bg-ocean-deep/50 rounded-lg">
-        <div className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <span className="text-white/60">Alive:</span>
-            <span className="ml-2 font-mono">{aliveFish}</span>
-          </div>
-          <div>
-            <span className="text-white/60">Captured:</span>
-            <span className="ml-2 font-mono text-red-400">{stats.capturedFish}</span>
-          </div>
-          <div>
-            <span className="text-white/60">Survival:</span>
-            <span className="ml-2 font-mono">{(stats.survivalRate * 100).toFixed(1)}%</span>
-          </div>
-          <div>
-            <span className="text-white/60">Duration:</span>
-            <span className="ml-2 font-mono">{stats.duration.toFixed(1)}s</span>
-          </div>
+    <div className="absolute top-4 right-4 bg-gradient-to-br from-slate-900/95 via-slate-800/90 to-slate-900/95 backdrop-blur-xl rounded-2xl p-5 text-white min-w-[300px] shadow-2xl border border-white/10 ring-1 ring-white/5">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent flex items-center gap-2">
+          <span className="text-2xl">🐟</span> Fish School
+        </h2>
+        <div className="flex gap-1.5">
+          <button
+            onClick={togglePause}
+            className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-200 ${
+              isPaused 
+                ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30' 
+                : 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
+            }`}
+            title={isPaused ? 'Resume' : 'Pause'}
+          >
+            {isPaused ? '▶' : '⏸'}
+          </button>
+          <button
+            onClick={reset}
+            className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 hover:text-white transition-all duration-200"
+            title="Reset"
+          >
+            ↻
+          </button>
         </div>
       </div>
 
-      {/* Controls */}
-      <div className="flex gap-2 mb-4">
-        <button
-          onClick={togglePause}
-          className="flex-1 px-3 py-2 bg-ocean-light hover:bg-ocean-light/80 rounded-lg transition-colors text-sm font-medium"
-        >
-          {isPaused ? '▶️ Resume' : '⏸️ Pause'}
-        </button>
-        <button
-          onClick={reset}
-          className="flex-1 px-3 py-2 bg-ocean-light hover:bg-ocean-light/80 rounded-lg transition-colors text-sm font-medium"
-        >
-          🔄 Reset
-        </button>
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 gap-2 mb-5">
+        <div className="bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 rounded-xl p-3 border border-emerald-500/20">
+          <div className="text-xs text-emerald-400/70 mb-1">Alive</div>
+          <div className="text-2xl font-bold text-emerald-400">{aliveFish}</div>
+        </div>
+        <div className="bg-gradient-to-br from-rose-500/20 to-rose-600/10 rounded-xl p-3 border border-rose-500/20">
+          <div className="text-xs text-rose-400/70 mb-1">Captured</div>
+          <div className="text-2xl font-bold text-rose-400">{stats.capturedFish}</div>
+        </div>
+        <div className="bg-gradient-to-br from-blue-500/20 to-blue-600/10 rounded-xl p-3 border border-blue-500/20">
+          <div className="text-xs text-blue-400/70 mb-1">Survival</div>
+          <div className="text-lg font-bold text-blue-400">{(stats.survivalRate * 100).toFixed(1)}%</div>
+        </div>
+        <div className="bg-gradient-to-br from-purple-500/20 to-purple-600/10 rounded-xl p-3 border border-purple-500/20">
+          <div className="text-xs text-purple-400/70 mb-1">Duration</div>
+          <div className="text-lg font-bold text-purple-400">{stats.duration.toFixed(1)}s</div>
+        </div>
       </div>
 
-      {/* Mode selector */}
-      <div className="mb-4">
-        <label className="text-sm text-white/60 mb-1 block">Mode</label>
-        <div className="flex gap-1">
+      {/* Mode Selector */}
+      <div className="mb-5">
+        <label className="text-xs text-slate-400 uppercase tracking-wider mb-2 block font-medium">Mode</label>
+        <div className="flex gap-1.5 p-1 bg-slate-800/50 rounded-xl">
           {(['observe', 'control', 'battle'] as const).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
-              className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition-colors ${
+              className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 mode === m
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-ocean-deep hover:bg-ocean-light text-white/70'
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/25'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
             >
               {m.charAt(0).toUpperCase() + m.slice(1)}
@@ -70,41 +75,46 @@ export default function ControlPanel() {
       </div>
 
       {/* Visual Options */}
-      <div className="mb-4">
-        <label className="text-sm text-white/60 mb-1 block">Visual Options</label>
+      <div className="mb-5">
+        <label className="text-xs text-slate-400 uppercase tracking-wider mb-2 block font-medium">Visual</label>
         <div className="flex gap-2">
           <button
             onClick={() => setVisualOptions({ showTrails: !visualOptions.showTrails })}
-            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+            className={`flex-1 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
               visualOptions.showTrails
-                ? 'bg-blue-500 text-white'
-                : 'bg-ocean-deep hover:bg-ocean-light text-white/70'
+                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+                : 'bg-slate-800/50 text-slate-400 border border-transparent hover:border-slate-600/50'
             }`}
           >
-            Trails
+            ✨ Trails
           </button>
           <button
             onClick={() => setVisualOptions({ showHeatmap: !visualOptions.showHeatmap })}
-            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+            className={`flex-1 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
               visualOptions.showHeatmap
-                ? 'bg-orange-500 text-white'
-                : 'bg-ocean-deep hover:bg-ocean-light text-white/70'
+                ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                : 'bg-slate-800/50 text-slate-400 border border-transparent hover:border-slate-600/50'
             }`}
           >
-            Heatmap
+            🔥 Heatmap
           </button>
         </div>
       </div>
 
-      {/* Parameters */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-medium text-white/80 border-b border-white/10 pb-2">Parameters</h3>
+      {/* Parameters Section */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-xs text-slate-400 uppercase tracking-wider font-medium">
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-600 to-transparent"></div>
+          <span>Parameters</span>
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-600 to-transparent"></div>
+        </div>
         
-        <div>
-          <label className="text-xs text-white/60 flex justify-between">
-            <span>Fish Count</span>
-            <span className="font-mono">{params.fishCount}</span>
-          </label>
+        {/* Fish Count */}
+        <div className="group">
+          <div className="flex justify-between text-sm mb-1.5">
+            <span className="text-slate-300">Fish Count</span>
+            <span className="font-mono text-cyan-400 font-medium">{params.fishCount}</span>
+          </div>
           <input
             type="range"
             min="20"
@@ -112,15 +122,16 @@ export default function ControlPanel() {
             step="10"
             value={params.fishCount}
             onChange={(e) => setParams({ fishCount: parseInt(e.target.value) })}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-blue-500"
+            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-cyan-400 [&::-webkit-slider-thumb]:to-blue-500 [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-cyan-500/30 [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
           />
         </div>
 
-        <div>
-          <label className="text-xs text-white/60 flex justify-between">
-            <span>Fish Speed</span>
-            <span className="font-mono">{params.fishSpeed.toFixed(1)}</span>
-          </label>
+        {/* Fish Speed */}
+        <div className="group">
+          <div className="flex justify-between text-sm mb-1.5">
+            <span className="text-slate-300">Fish Speed</span>
+            <span className="font-mono text-cyan-400 font-medium">{params.fishSpeed.toFixed(1)}</span>
+          </div>
           <input
             type="range"
             min="1"
@@ -128,15 +139,16 @@ export default function ControlPanel() {
             step="0.5"
             value={params.fishSpeed}
             onChange={(e) => setParams({ fishSpeed: parseFloat(e.target.value) })}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-blue-500"
+            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-cyan-400 [&::-webkit-slider-thumb]:to-blue-500 [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-cyan-500/30"
           />
         </div>
 
-        <div>
-          <label className="text-xs text-white/60 flex justify-between">
-            <span>Perception Radius</span>
-            <span className="font-mono">{params.fishPerceptionRadius}</span>
-          </label>
+        {/* Perception */}
+        <div className="group">
+          <div className="flex justify-between text-sm mb-1.5">
+            <span className="text-slate-300">Perception</span>
+            <span className="font-mono text-green-400 font-medium">{params.fishPerceptionRadius}</span>
+          </div>
           <input
             type="range"
             min="20"
@@ -144,78 +156,89 @@ export default function ControlPanel() {
             step="10"
             value={params.fishPerceptionRadius}
             onChange={(e) => setParams({ fishPerceptionRadius: parseInt(e.target.value) })}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-blue-500"
+            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-green-400 [&::-webkit-slider-thumb]:to-emerald-500 [&::-webkit-slider-thumb]:shadow-lg"
           />
         </div>
 
-        <div>
-          <label className="text-xs text-white/60 flex justify-between">
-            <span>Separation</span>
-            <span className="font-mono">{params.separationWeight.toFixed(1)}</span>
-          </label>
-          <input
-            type="range"
-            min="0"
-            max="4"
-            step="0.1"
-            value={params.separationWeight}
-            onChange={(e) => setParams({ separationWeight: parseFloat(e.target.value) })}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-cyan-500"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs text-white/60 flex justify-between">
-            <span>Alignment</span>
-            <span className="font-mono">{params.alignmentWeight.toFixed(1)}</span>
-          </label>
-          <input
-            type="range"
-            min="0"
-            max="4"
-            step="0.1"
-            value={params.alignmentWeight}
-            onChange={(e) => setParams({ alignmentWeight: parseFloat(e.target.value) })}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-green-500"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs text-white/60 flex justify-between">
-            <span>Cohesion</span>
-            <span className="font-mono">{params.cohesionWeight.toFixed(1)}</span>
-          </label>
-          <input
-            type="range"
-            min="0"
-            max="4"
-            step="0.1"
-            value={params.cohesionWeight}
-            onChange={(e) => setParams({ cohesionWeight: parseFloat(e.target.value) })}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-amber-500"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs text-white/60 flex justify-between">
-            <span>Evasion</span>
-            <span className="font-mono">{params.evasionWeight.toFixed(1)}</span>
-          </label>
-          <input
-            type="range"
-            min="0"
-            max="5"
-            step="0.1"
-            value={params.evasionWeight}
-            onChange={(e) => setParams({ evasionWeight: parseFloat(e.target.value) })}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-red-500"
-          />
+        {/* Boids Weights Grid */}
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <div>
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-slate-400">Separation</span>
+              <span className="font-mono text-cyan-400">{params.separationWeight.toFixed(1)}</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="4"
+              step="0.1"
+              value={params.separationWeight}
+              onChange={(e) => setParams({ separationWeight: parseFloat(e.target.value) })}
+              className="w-full h-1.5 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cyan-400"
+            />
+          </div>
+          <div>
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-slate-400">Alignment</span>
+              <span className="font-mono text-green-400">{params.alignmentWeight.toFixed(1)}</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="4"
+              step="0.1"
+              value={params.alignmentWeight}
+              onChange={(e) => setParams({ alignmentWeight: parseFloat(e.target.value) })}
+              className="w-full h-1.5 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-green-400"
+            />
+          </div>
+          <div>
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-slate-400">Cohesion</span>
+              <span className="font-mono text-amber-400">{params.cohesionWeight.toFixed(1)}</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="4"
+              step="0.1"
+              value={params.cohesionWeight}
+              onChange={(e) => setParams({ cohesionWeight: parseFloat(e.target.value) })}
+              className="w-full h-1.5 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-400"
+            />
+          </div>
+          <div>
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-slate-400">Evasion</span>
+              <span className="font-mono text-rose-400">{params.evasionWeight.toFixed(1)}</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="5"
+              step="0.1"
+              value={params.evasionWeight}
+              onChange={(e) => setParams({ evasionWeight: parseFloat(e.target.value) })}
+              className="w-full h-1.5 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-rose-400"
+            />
+          </div>
         </div>
       </div>
 
-      <p className="text-xs text-white/40 mt-4 text-center">
-        {mode === 'control' ? 'WASD/Arrows: move • Shift: boost' : 'Space: pause • R: reset'}
-      </p>
+      {/* Keyboard Hints */}
+      <div className="mt-5 pt-4 border-t border-white/5">
+        <p className="text-xs text-slate-500 text-center">
+          {mode === 'control' 
+            ? <span className="flex items-center justify-center gap-3">
+                <kbd className="px-2 py-1 bg-slate-800 rounded text-slate-400 font-mono">WASD</kbd>
+                <span>Move</span>
+                <kbd className="px-2 py-1 bg-slate-800 rounded text-slate-400 font-mono">⇧</kbd>
+                <span>Boost</span>
+              </span>
+            : <span>Press <kbd className="px-2 py-1 bg-slate-800 rounded text-slate-400 font-mono mx-1">Space</kbd> to pause</span>
+          }
+        </p>
+      </div>
     </div>
   );
 }

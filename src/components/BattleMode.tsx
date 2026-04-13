@@ -163,8 +163,8 @@ export default function BattleMode() {
   };
 
   return (
-    <div className="fixed inset-0 bg-ocean-deep/95 flex items-center justify-center z-50">
-      <div className="bg-ocean-mid rounded-xl p-6 max-w-2xl w-full mx-4 shadow-2xl border border-white/10">
+    <div className="fixed inset-0 bg-gradient-to-br from-slate-900/98 via-slate-800/95 to-slate-900/98 flex items-center justify-center z-50">
+      <div className="bg-ocean-mid rounded-2xl p-6 max-w-2xl w-full mx-4 shadow-2xl border border-white/10">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             ⚔️ Battle Mode
@@ -188,10 +188,10 @@ export default function BattleMode() {
                   key={strategy.type}
                   onClick={() => setPredatorStrategy(index)}
                   disabled={isRunning}
-                  className={`w-full px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                  className={`w-full px-3 py-2 rounded-xl text-left text-sm transition-colors ${
                     predatorStrategy === index
-                      ? 'bg-red-500/80 text-white'
-                      : 'bg-ocean-deep hover:bg-ocean-light text-white/70'
+                      ? 'bg-gradient-to-r from-rose-500/30 to-pink-500/20 border border-rose-500/30 text-white shadow-lg shadow-rose-500/10'
+                      : 'bg-slate-800/50 hover:bg-slate-700/50 text-white/70'
                   } ${isRunning ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <div className="font-medium">{strategy.name}</div>
@@ -215,10 +215,10 @@ export default function BattleMode() {
                   key={strategy.type}
                   onClick={() => setSchoolStrategy(index)}
                   disabled={isRunning}
-                  className={`w-full px-3 py-2 rounded-lg text-left text-sm transition-colors ${
+                  className={`w-full px-3 py-2 rounded-xl text-left text-sm transition-colors ${
                     schoolStrategy === index
-                      ? 'bg-blue-500/80 text-white'
-                      : 'bg-ocean-deep hover:bg-ocean-light text-white/70'
+                      ? 'bg-gradient-to-r from-cyan-500/30 to-blue-500/20 border border-cyan-500/30 text-white shadow-lg shadow-cyan-500/10'
+                      : 'bg-slate-800/50 hover:bg-slate-700/50 text-white/70'
                   } ${isRunning ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <div className="font-medium">{strategy.name}</div>
@@ -244,7 +244,7 @@ export default function BattleMode() {
             value={battleDuration}
             onChange={(e) => setBattleDuration(parseInt(e.target.value))}
             disabled={isRunning}
-            className="w-full h-1.5 bg-ocean-deep rounded-lg appearance-none cursor-pointer accent-purple-500"
+            className="w-full h-1.5 bg-ocean-deep rounded-xl appearance-none cursor-pointer accent-purple-500"
           />
           <div className="text-right text-xs text-white/40 mt-1">{battleDuration}s</div>
         </div>
@@ -253,7 +253,7 @@ export default function BattleMode() {
         <button
           onClick={runBattles}
           disabled={isRunning}
-          className={`w-full py-3 rounded-lg font-medium transition-colors ${
+          className={`w-full py-3 rounded-xl font-medium transition-colors ${
             isRunning
               ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
               : 'bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white'
@@ -271,7 +271,7 @@ export default function BattleMode() {
             {battleResults.map((result, index) => (
               <div
                 key={index}
-                className={`p-4 rounded-lg ${
+                className={`p-4 rounded-xl ${
                   result.winner === 'predator' ? 'bg-red-500/20' : 'bg-green-500/20'
                 }`}
               >
