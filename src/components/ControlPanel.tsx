@@ -1,7 +1,7 @@
 import { useSimulationStore } from '../store/useSimulationStore';
 
 export default function ControlPanel() {
-  const { params, stats, isPaused, mode, togglePause, reset, setParams, setMode } = useSimulationStore();
+  const { params, stats, isPaused, mode, togglePause, reset, setParams, setMode, visualOptions, setVisualOptions } = useSimulationStore();
 
   const aliveFish = stats.initialFishCount - stats.capturedFish;
 
@@ -66,6 +66,33 @@ export default function ControlPanel() {
               {m.charAt(0).toUpperCase() + m.slice(1)}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Visual Options */}
+      <div className="mb-4">
+        <label className="text-sm text-white/60 mb-1 block">Visual Options</label>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setVisualOptions({ showTrails: !visualOptions.showTrails })}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+              visualOptions.showTrails
+                ? 'bg-blue-500 text-white'
+                : 'bg-ocean-deep hover:bg-ocean-light text-white/70'
+            }`}
+          >
+            Trails
+          </button>
+          <button
+            onClick={() => setVisualOptions({ showHeatmap: !visualOptions.showHeatmap })}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+              visualOptions.showHeatmap
+                ? 'bg-orange-500 text-white'
+                : 'bg-ocean-deep hover:bg-ocean-light text-white/70'
+            }`}
+          >
+            Heatmap
+          </button>
         </div>
       </div>
 

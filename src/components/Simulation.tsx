@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 import { useSimulationStore } from '../store/useSimulationStore';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
 
@@ -8,7 +8,17 @@ export default function Simulation() {
   const fpsRef = useRef({ frames: 0, lastTime: performance.now(), fps: 0 });
   const initRef = useRef(false);
 
-  const { fish, predators, stats, isPaused, mode, init, update, setParams, setKeyState } = useSimulationStore();
+  const init = useSimulationStore(state => state.init);
+  const update = useSimulationStore(state => state.update);
+  const setParams = useSimulationStore(state => state.setParams);
+  const setKeyState = useSimulationStore(state => state.setKeyState);
+  const fish = useSimulationStore(state => state.fish);
+  const predators = useSimulationStore(state => state.predators);
+  const stats = useSimulationStore(state => state.stats);
+  const isPaused = useSimulationStore(state => state.isPaused);
+  const mode = useSimulationStore(state => state.mode);
+  const showTrails = useSimulationStore(state => state.visualOptions.showTrails);
+  const showHeatmap = useSimulationStore(state => state.visualOptions.showHeatmap);
 
   // Initialize simulation (only once)
   useEffect(() => {
@@ -37,31 +47,35 @@ export default function Simulation() {
         rendererRef.current.resize(width, height);
       }
       
-      // Update simulation bounds
       setParams({ boundsWidth: width, boundsHeight: height });
     };
 
-    // Initial resize
     resize();
     
     rendererRef.current = new CanvasRenderer(ctx, {
-      showTrails: true,
+      showTrails,
+      showHeatmap,
       trailLength: 15,
     });
 
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
-  }, [setParams]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Update renderer options when visualOptions change
+  useEffect(() => {
+    if (rendererRef.current) {
+      rendererRef.current.options.showTrails = showTrails;
+      rendererRef.current.options.showHeatmap = showHeatmap;
+    }
+  }, [showTrails, showHeatmap]);
 
   // Game loop
   useEffect(() => {
     let animationId: number;
-    let lastTime = performance.now();
 
     const gameLoop = (currentTime: number) => {
-      const deltaTime = currentTime - lastTime;
-      lastTime = currentTime;
-
       // FPS calculation
       fpsRef.current.frames++;
       if (currentTime - fpsRef.current.lastTime >= 1000) {
@@ -79,7 +93,17 @@ export default function Simulation() {
       const renderer = rendererRef.current;
       if (renderer) {
         renderer.clear();
-        renderer.updateTrails(fish);
+        
+        // Update and draw heatmap
+        if (showHeatmap) {
+          renderer.updateHeatmap(fish);
+          renderer.drawHeatmap();
+        }
+        
+        // Draw trails
+        if (showTrails) {
+          renderer.updateTrails(fish);
+        }
         
         for (const f of fish) {
           renderer.drawFish(f);
@@ -101,7 +125,7 @@ export default function Simulation() {
 
     animationId = requestAnimationFrame(gameLoop);
     return () => cancelAnimationFrame(animationId);
-  }, [fish, predators, stats, isPaused, update]);
+  });
 
   // Keyboard controls for predator
   useEffect(() => {

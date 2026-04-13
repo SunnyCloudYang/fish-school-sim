@@ -12,10 +12,16 @@ interface KeyState {
   boost: boolean;
 }
 
+interface VisualOptions {
+  showTrails: boolean;
+  showHeatmap: boolean;
+}
+
 interface SimulationStore extends GameState {
   params: SimulationParams;
   engine: SimulationEngine;
   keyState: KeyState;
+  visualOptions: VisualOptions;
   
   // Actions
   init: () => void;
@@ -26,6 +32,7 @@ interface SimulationStore extends GameState {
   setMode: (mode: 'control' | 'observe' | 'battle') => void;
   setKeyState: (key: keyof KeyState, pressed: boolean) => void;
   applyPlayerInput: () => void;
+  setVisualOptions: (options: Partial<VisualOptions>) => void;
 }
 
 export const useSimulationStore = create<SimulationStore>((set, get) => ({
@@ -49,6 +56,10 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     left: false,
     right: false,
     boost: false,
+  },
+  visualOptions: {
+    showTrails: true,
+    showHeatmap: false,
   },
 
   init: () => {
@@ -156,5 +167,11 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     
     // Directly set acceleration on player predator
     playerPredator.acceleration = acceleration;
+  },
+
+  setVisualOptions: (options) => {
+    set(state => ({
+      visualOptions: { ...state.visualOptions, ...options }
+    }));
   },
 }));

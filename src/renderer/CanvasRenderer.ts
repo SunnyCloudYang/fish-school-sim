@@ -4,6 +4,7 @@ import { Vector } from '../engine/Vector';
 interface RendererOptions {
   showTrails?: boolean;
   showPerception?: boolean;
+  showHeatmap?: boolean;
   trailLength?: number;
 }
 
@@ -11,7 +12,7 @@ export class CanvasRenderer {
   private ctx: CanvasRenderingContext2D;
   private width: number;
   private height: number;
-  private options: RendererOptions;
+  public options: RendererOptions;
   private trailPositions: Map<string, Vector[]> = new Map();
 
   constructor(ctx: CanvasRenderingContext2D, options: RendererOptions = {}) {
@@ -59,6 +60,60 @@ export class CanvasRenderer {
       this.ctx.lineTo(this.width, y);
       this.ctx.stroke();
     }
+  }
+
+  // Heatmap data accumulation
+  private heatmapData: number[][] = [];
+  private heatmapCellSize = 20;
+  private heatmapIntensity = 0.02;
+
+  updateHeatmap(fish: Fish[]) {
+    if (!this.options.showHeatmap) return;
+    
+    // Initialize heatmap grid if needed
+    if (this.heatmapData.length === 0) {
+      const cols = Math.ceil(this.width / this.heatmapCellSize);
+      const rows = Math.ceil(this.height / this.heatmapCellSize);
+      for (let i = 0; i < rows; i++) {
+        this.heatmapData[i] = new Array(cols).fill(0);
+      }
+    }
+    
+    // Accumulate fish positions
+    for (const f of fish) {
+      if (!f.isAlive) continue;
+      const col = Math.floor(f.position.x / this.heatmapCellSize);
+      const row = Math.floor(f.position.y / this.heatmapCellSize);
+      if (row >= 0 && row < this.heatmapData.length && 
+          col >= 0 && col < this.heatmapData[0].length) {
+        this.heatmapData[row][col] += this.heatmapIntensity;
+      }
+    }
+  }
+
+  drawHeatmap() {
+    if (!this.options.showHeatmap || this.heatmapData.length === 0) return;
+    
+    const ctx = this.ctx;
+    
+    for (let row = 0; row < this.heatmapData.length; row++) {
+      for (let col = 0; col < this.heatmapData[row].length; col++) {
+        const intensity = Math.min(this.heatmapData[row][col], 1);
+        if (intensity > 0.05) {
+          ctx.fillStyle = `rgba(59, 130, 246, ${intensity * 0.3})`;
+          ctx.fillRect(
+            col * this.heatmapCellSize,
+            row * this.heatmapCellSize,
+            this.heatmapCellSize,
+            this.heatmapCellSize
+          );
+        }
+      }
+    }
+  }
+
+  clearHeatmap() {
+    this.heatmapData = [];
   }
 
   updateTrails(fish: Fish[]) {
