@@ -309,12 +309,6 @@ export class SimulationEngine {
     // Player controlled predator doesn't need AI
     if (predator.isPlayerControlled) return;
 
-    // ========== DEBUG ==========
-    const DEBUG = true;
-    if (DEBUG && predator.id === 'entity-1') {
-      console.log(`[PREDATOR] frame=${this.frameCount} chasing=${predator.isChasing} countdown=${predator.giveUpCountdown} startFrame=${predator.chaseStartFrame} target=${predator.chaseTarget?.id}`);
-    }
-
     // ========== 倒计时系统 ==========
     if (predator.giveUpCountdown > 0) {
       predator.giveUpCountdown--;
@@ -328,18 +322,12 @@ export class SimulationEngine {
     if (predator.isChasing && predator.chaseTarget) {
       const chaseFrames = this.frameCount - predator.chaseStartFrame;
       
-      if (DEBUG) {
-        console.log(`[CHASE] frames=${chaseFrames}/${predator.maxChaseFrames} targetAlive=${predator.chaseTarget.isAlive}`);
-      }
-      
       if (!predator.chaseTarget.isAlive) {
         // 目标死亡
-        if (DEBUG) console.log('[CHASE] target died');
         predator.isChasing = false;
         predator.chaseTarget = null;
       } else if (chaseFrames > predator.maxChaseFrames) {
         // 超时：开始倒计时
-        if (DEBUG) console.log(`[CHASE] TIMEOUT! frames=${chaseFrames} > ${predator.maxChaseFrames}`);
         predator.giveUpCountdown = 60; // 1秒
         predator.isChasing = false;
         predator.chaseTarget = null;
