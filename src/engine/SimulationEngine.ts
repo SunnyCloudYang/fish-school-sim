@@ -106,18 +106,28 @@ export class SimulationEngine {
     // Get neighbors
     const neighbors = this.getNeighbors(fish, fish.perceptionRadius);
 
-    // Calculate steering forces (inlined for performance)
+    // Calculate steering forces
     const separation = this.calculateSeparation(fish, neighbors);
     const alignment = this.calculateAlignment(fish, neighbors);
     const cohesion = this.calculateCohesion(fish, neighbors);
     const evasion = this.calculateEvasion(fish, predators);
 
-    // Apply weights and combine
-    fish.acceleration.set(0, 0);
-    fish.acceleration.addScaled(separation, this.params.separationWeight);
-    fish.acceleration.addScaled(alignment, this.params.alignmentWeight);
-    fish.acceleration.addScaled(cohesion, this.params.cohesionWeight);
-    fish.acceleration.addScaled(evasion, this.params.evasionWeight);
+    // Apply weights with smooth blending
+    const targetAccelX = 
+      separation.x * this.params.separationWeight +
+      alignment.x * this.params.alignmentWeight +
+      cohesion.x * this.params.cohesionWeight +
+      evasion.x * this.params.evasionWeight;
+    
+    const targetAccelY = 
+      separation.y * this.params.separationWeight +
+      alignment.y * this.params.alignmentWeight +
+      cohesion.y * this.params.cohesionWeight +
+      evasion.y * this.params.evasionWeight;
+    
+    // Smooth acceleration transition (lerp)
+    fish.acceleration.x += (targetAccelX - fish.acceleration.x) * 0.3;
+    fish.acceleration.y += (targetAccelY - fish.acceleration.y) * 0.3;
   }
 
   private calculateSeparation(fish: Fish, neighbors: (Fish | Predator)[]): Vector {
@@ -276,27 +286,42 @@ export class SimulationEngine {
   }
 
   private applyPhysics(entity: Fish | Predator) {
+    // Smooth acceleration (avoid sudden changes)
+    const maxAccel = 'isAlive' in entity ? 0.5 : 0.4;
+    const accelMag = Math.sqrt(entity.acceleration.x ** 2 + entity.acceleration.y ** 2);
+    if (accelMag > maxAccel) {
+      const scale = maxAccel / accelMag;
+      entity.acceleration.x *= scale;
+      entity.acceleration.y *= scale;
+    }
+    
     // Update velocity
     entity.velocity.x += entity.acceleration.x;
     entity.velocity.y += entity.acceleration.y;
     
-    // Limit speed
+    // Limit speed with smooth deceleration
     const maxSpeed = 'isAlive' in entity ? this.params.fishSpeed : this.params.predatorSpeed;
     const speedSq = entity.velocity.x * entity.velocity.x + entity.velocity.y * entity.velocity.y;
     if (speedSq > maxSpeed * maxSpeed) {
-      const scale = maxSpeed / Math.sqrt(speedSq);
-      entity.velocity.x *= scale;
-      entity.velocity.y *= scale;
+      // Gradual slowdown instead of instant cap
+      const decay = 0.95;
+      entity.velocity.x *= decay;
+      entity.velocity.y *= decay;
     }
 
     // Update position
     entity.position.x += entity.velocity.x;
     entity.position.y += entity.velocity.y;
 
-    // Update rotation
-    const speed = Math.sqrt(entity.velocity.x * entity.velocity.x + entity.velocity.y * entity.velocity.y);
-    if (speed > 0.1) {
-      entity.rotation = Math.atan2(entity.velocity.y, entity.velocity.x);
+    // Update rotation - smooth interpolation
+    if (speedSq > 0.01) {
+      const targetRotation = Math.atan2(entity.velocity.y, entity.velocity.x);
+      let angleDiff = targetRotation - entity.rotation;
+      // Normalize angle difference
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      // Smooth rotation (lerp)
+      entity.rotation += angleDiff * 0.2;
     }
 
     // Boundary
