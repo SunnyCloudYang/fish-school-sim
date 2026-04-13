@@ -289,7 +289,7 @@ export class SimulationEngine {
   }
 
   private applyPhysics(entity: Fish | Predator) {
-    // Update velocity
+    // Update velocity from acceleration
     entity.velocity.x += entity.acceleration.x;
     entity.velocity.y += entity.acceleration.y;
     
@@ -307,56 +307,56 @@ export class SimulationEngine {
     entity.position.y += entity.velocity.y;
 
     // Update rotation
-    const speed = Math.sqrt(entity.velocity.x * entity.velocity.x + entity.velocity.y * entity.velocity.y);
+    const speed = Math.sqrt(speedSq);
     if (speed > 0.1) {
       entity.rotation = Math.atan2(entity.velocity.y, entity.velocity.x);
     }
 
-    // Boundary
-    this.bounceBoundaries(entity);
+    // Boundary - 直接修改速度而非加速度（避免弹簧震荡）
+    this.applyBoundaries(entity);
   }
 
-  private bounceBoundaries(entity: Fish | Predator) {
+  private applyBoundaries(entity: Fish | Predator) {
     const margin = 5;
-    const repulsionZone = 60;
-    const bounceForce = 4.0;
+    const turnForce = 0.5; // 降低转向力度
+    const dampening = 0.7;
     
     const x = entity.position.x;
     const y = entity.position.y;
     const w = this.params.boundsWidth;
     const h = this.params.boundsHeight;
 
-    if (x < repulsionZone) {
-      const force = ((repulsionZone - x) / repulsionZone) ** 2;
-      entity.acceleration.x += bounceForce * force;
-      if (x < margin) {
-        entity.position.x = margin;
-        entity.velocity.x = Math.abs(entity.velocity.x) * 0.8;
-      }
+    // 左边界
+    if (x < margin) {
+      entity.position.x = margin;
+      entity.velocity.x = Math.abs(entity.velocity.x) * dampening;
+    } else if (x < 50) {
+      // 软边界：在接近边界时逐渐转向
+      entity.velocity.x += turnForce * (50 - x) / 50;
     }
-    if (x > w - repulsionZone) {
-      const force = ((x - (w - repulsionZone)) / repulsionZone) ** 2;
-      entity.acceleration.x -= bounceForce * force;
-      if (x > w - margin) {
-        entity.position.x = w - margin;
-        entity.velocity.x = -Math.abs(entity.velocity.x) * 0.8;
-      }
+    
+    // 右边界
+    if (x > w - margin) {
+      entity.position.x = w - margin;
+      entity.velocity.x = -Math.abs(entity.velocity.x) * dampening;
+    } else if (x > w - 50) {
+      entity.velocity.x -= turnForce * (x - (w - 50)) / 50;
     }
-    if (y < repulsionZone) {
-      const force = ((repulsionZone - y) / repulsionZone) ** 2;
-      entity.acceleration.y += bounceForce * force;
-      if (y < margin) {
-        entity.position.y = margin;
-        entity.velocity.y = Math.abs(entity.velocity.y) * 0.8;
-      }
+    
+    // 上边界
+    if (y < margin) {
+      entity.position.y = margin;
+      entity.velocity.y = Math.abs(entity.velocity.y) * dampening;
+    } else if (y < 50) {
+      entity.velocity.y += turnForce * (50 - y) / 50;
     }
-    if (y > h - repulsionZone) {
-      const force = ((y - (h - repulsionZone)) / repulsionZone) ** 2;
-      entity.acceleration.y -= bounceForce * force;
-      if (y > h - margin) {
-        entity.position.y = h - margin;
-        entity.velocity.y = -Math.abs(entity.velocity.y) * 0.8;
-      }
+    
+    // 下边界
+    if (y > h - margin) {
+      entity.position.y = h - margin;
+      entity.velocity.y = -Math.abs(entity.velocity.y) * dampening;
+    } else if (y > h - 50) {
+      entity.velocity.y -= turnForce * (y - (h - 50)) / 50;
     }
   }
 }
