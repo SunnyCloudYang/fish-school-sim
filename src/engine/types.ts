@@ -70,12 +70,12 @@ export interface SimulationStats {
 
 // Default parameters
 export const DEFAULT_PARAMS: SimulationParams = {
-  fishCount: 100,
-  fishSpeed: 3,
+  fishCount: 200,
+  fishSpeed: 3.2,
   fishPerceptionRadius: 50,
   fishSeparationRadius: 25,
-  separationWeight: 1.5,
-  alignmentWeight: 1.0,
+  separationWeight: 1.2,
+  alignmentWeight: 1.6,
   cohesionWeight: 1.0,
   evasionRadius: 80,
   evasionWeight: 2.0,
