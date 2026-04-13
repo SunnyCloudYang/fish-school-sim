@@ -40,7 +40,7 @@ export default function Simulation() {
     handleResize();
     
     rendererRef.current = new CanvasRenderer(ctx, {
-      showTrails: true,
+      showTrails: false,
       showHeatmap: false,
       trailLength: 12,
     });
@@ -78,34 +78,30 @@ export default function Simulation() {
       // Render
       const renderer = rendererRef.current;
       if (renderer) {
-        const aliveFish = state.fish.filter(f => f.isAlive);
-        
         renderer.options.showTrails = state.visualOptions.showTrails;
         renderer.options.showHeatmap = state.visualOptions.showHeatmap;
-        
+
         renderer.clear();
-        
+
         if (state.visualOptions.showHeatmap) {
           renderer.updateHeatmap(state.fish);
           renderer.drawHeatmap();
         }
-        
+
         if (state.visualOptions.showTrails) {
           renderer.updateTrails(state.fish);
         }
-        
-        // Batch draw fish
+
         for (let i = 0; i < state.fish.length; i++) {
           renderer.drawFish(state.fish[i]);
         }
-        
-        // Draw predators
+
         for (let i = 0; i < state.predators.length; i++) {
           renderer.drawPredator(state.predators[i]);
         }
 
         renderer.drawStats({
-          fishCount: aliveFish.length,
+          fishCount: state.stats.initialFishCount - state.stats.capturedFish,
           captured: state.stats.capturedFish,
           fps: fpsRef.current.fps,
         });

@@ -60,7 +60,7 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     boost: false,
   },
   visualOptions: {
-    showTrails: true,
+    showTrails: false,
     showHeatmap: false,
   },
   isGameOver: false,
@@ -131,24 +131,25 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
 
     engine.update(fish, predators);
 
-    const aliveFish = fish.filter(f => f.isAlive);
-    const totalCaptured = predators.reduce((sum, p) => sum + p.captures, 0);
-    
-    // Direct mutation for performance
-    state.fish = [...fish];
-    state.predators = [...predators];
-    state.frame = frame + 1;
-    state.stats = {
-      initialFishCount: state.stats.initialFishCount,
-      capturedFish: totalCaptured,
-      survivalRate: aliveFish.length / state.stats.initialFishCount,
-      captureRate: totalCaptured / ((frame + 1) / 60),
-      duration: (frame + 1) / 60,
-    };
+    // Count alive fish and captures without allocating new arrays
+    let aliveCount = 0;
+    for (let i = 0; i < fish.length; i++) if (fish[i].isAlive) aliveCount++;
+    let totalCaptured = 0;
+    for (let i = 0; i < predators.length; i++) totalCaptured += predators[i].captures;
+
+    const nextFrame = frame + 1;
+    // Mutate stats object in-place instead of allocating a new one each frame
+    const s = state.stats;
+    s.capturedFish  = totalCaptured;
+    s.survivalRate  = s.initialFishCount > 0 ? aliveCount / s.initialFishCount : 1;
+    s.captureRate   = totalCaptured / (nextFrame / 60);
+    s.duration      = nextFrame / 60;
+
+    state.frame = nextFrame;
     
     // Detect game over: all fish eaten
     const gameJustEnded =
-      state.stats.initialFishCount > 0 && aliveFish.length === 0;
+      state.stats.initialFishCount > 0 && aliveCount === 0;
 
     // Trigger re-render (also sets isGameOver + isPaused when game ends)
     if (gameJustEnded) {

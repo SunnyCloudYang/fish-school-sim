@@ -28,6 +28,7 @@ export function createFish(
     stamina: params.fishStamina,
     isExhausted: false,
     isEvading: false,
+    escapeFactor: 0,
     escapeDirection: new Vector(0, 0),
   };
 }
@@ -61,15 +62,14 @@ export function createPredator(
 
 export function createFishSchool(params: SimulationParams): Fish[] {
   const fish: Fish[] = [];
-  const centerX = params.boundsWidth / 2;
-  const centerY = params.boundsHeight / 2;
+  // Keep fish away from the very edges so wall avoidance doesn't fire immediately
+  const margin = params.wallAvoidanceZone * 1.5;
+  const spawnW = params.boundsWidth - margin * 2;
+  const spawnH = params.boundsHeight - margin * 2;
   
-  // Spawn fish in a cluster around center
   for (let i = 0; i < params.fishCount; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const radius = Math.random() * 120;
-    const x = centerX + Math.cos(angle) * radius;
-    const y = centerY + Math.sin(angle) * radius;
+    const x = margin + Math.random() * spawnW;
+    const y = margin + Math.random() * spawnH;
     fish.push(createFish(x, y, params));
   }
   

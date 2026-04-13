@@ -20,6 +20,7 @@ export interface Fish extends Entity {
   stamina: number;          // 体力值 0-1
   isExhausted: boolean;     // 是否疲劳
   isEvading: boolean;       // 是否正在逃跑
+  escapeFactor: number;     // 逃跑强度 0-1（0=安全，1=捕食者贴身），驱动速度与体力消耗
   escapeDirection: Vector;   // 逃跑方向（用于协同）
 }
 
@@ -118,21 +119,23 @@ export const DEFAULT_PARAMS: SimulationParams = {
   predatorMaxChaseFrames: 300,
   predatorCount: 1,
 
-  wallAvoidanceZone: 60,
-  wallAvoidanceWeight: 1.0,
+  wallAvoidanceZone: 40,
+  wallAvoidanceWeight: 1.6,
 
   boundsWidth: 1200,
   boundsHeight: 800,
 };
 
-// Color palette for fish
+// Bioluminescent deep-ocean palette
 export const FISH_COLORS = [
-  '#3b82f6', // blue
-  '#06b6d4', // cyan
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#ef4444', // red
-  '#8b5cf6', // violet
+  '#22d3ee', // electric cyan
+  '#34d399', // bright mint
+  '#60a5fa', // cornflower blue
+  '#a78bfa', // soft violet
+  '#4ade80', // vivid lime
+  '#f472b6', // bioluminescent rose
+  '#38bdf8', // sky blue
+  '#6ee7b7', // soft teal
 ];
 
 export const PREDATOR_COLOR = '#dc2626';
