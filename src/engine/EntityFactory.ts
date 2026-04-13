@@ -29,7 +29,8 @@ export function createFish(
 export function createPredator(
   x: number,
   y: number,
-  params: SimulationParams = DEFAULT_PARAMS
+  params: SimulationParams = DEFAULT_PARAMS,
+  isPlayerControlled: boolean = false
 ): Predator {
   return {
     id: generateId(),
@@ -41,6 +42,7 @@ export function createPredator(
     color: PREDATOR_COLOR,
     captures: 0,
     lastCaptureFrame: 0,
+    isPlayerControlled,
   };
 }
 

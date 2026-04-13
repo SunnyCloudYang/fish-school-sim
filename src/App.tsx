@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import Simulation from './components/Simulation';
 import ControlPanel from './components/ControlPanel';
+import BattleMode from './components/BattleMode';
 import { useSimulationStore } from './store/useSimulationStore';
 
 function App() {
-  const { togglePause, reset } = useSimulationStore();
+  const { togglePause, reset, mode } = useSimulationStore();
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -25,6 +26,7 @@ function App() {
     <div className="w-full h-full relative overflow-hidden">
       <Simulation />
       <ControlPanel />
+      {mode === 'battle' && <BattleMode />}
     </div>
   );
 }

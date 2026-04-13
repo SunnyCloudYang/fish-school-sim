@@ -187,7 +187,7 @@ export default function ControlPanel() {
       </div>
 
       <p className="text-xs text-white/40 mt-4 text-center">
-        Press Space to pause • R to reset
+        {mode === 'control' ? 'WASD/Arrows: move • Shift: boost' : 'Space: pause • R: reset'}
       </p>
     </div>
   );

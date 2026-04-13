@@ -85,19 +85,33 @@ export class CanvasRenderer {
     
     const ctx = this.ctx;
     
-    // Draw trail
+    // Draw trail with boundary detection to prevent line artifacts
     if (this.options.showTrails) {
       const trail = this.trailPositions.get(fish.id);
       if (trail && trail.length > 1) {
-        ctx.beginPath();
-        ctx.moveTo(trail[0].x, trail[0].y);
-        for (let i = 1; i < trail.length; i++) {
-          ctx.lineTo(trail[i].x, trail[i].y);
+        ctx.save();
+        
+        // Draw trail in segments, breaking at screen edges
+        for (let i = 0; i < trail.length - 1; i++) {
+          const p1 = trail[i];
+          const p2 = trail[i + 1];
+          
+          // Skip segments that cross screen boundaries
+          const crossesX = (p1.x < 0 && p2.x > this.width) || (p1.x > this.width && p2.x < 0);
+          const crossesY = (p1.y < 0 && p2.y > this.height) || (p1.y > this.height && p2.y < 0);
+          
+          if (!crossesX && !crossesY) {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = fish.color + '40';
+            ctx.lineWidth = fish.size * 0.3;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
         }
-        ctx.strokeStyle = fish.color + '40'; // 25% opacity
-        ctx.lineWidth = fish.size * 0.3;
-        ctx.lineCap = 'round';
-        ctx.stroke();
+        
+        ctx.restore();
       }
     }
     

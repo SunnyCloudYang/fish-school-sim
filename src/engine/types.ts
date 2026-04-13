@@ -22,6 +22,7 @@ export interface Predator extends Entity {
   color: string;
   captures: number;
   lastCaptureFrame: number;
+  isPlayerControlled: boolean;
 }
 
 // Simulation parameters

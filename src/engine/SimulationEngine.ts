@@ -189,6 +189,9 @@ export class SimulationEngine {
   }
 
   private updatePredator(predator: Predator, fish: Fish[]) {
+    // Skip update for player-controlled predators - player handles movement via external input
+    if (predator.isPlayerControlled) return;
+
     // Simple chase behavior - target nearest fish
     const aliveFish = fish.filter(f => f.isAlive);
     if (aliveFish.length === 0) return;
@@ -242,23 +245,51 @@ export class SimulationEngine {
       entity.rotation = entity.velocity.heading();
     }
 
-    // Boundary wrapping
-    this.wrapBoundaries(entity);
+    // Boundary bouncing (like aquarium walls)
+    this.bounceBoundaries(entity);
   }
 
-  private wrapBoundaries(entity: Fish | Predator) {
-    const margin = entity.size * 2;
+  private bounceBoundaries(entity: Fish | Predator) {
+    const wallMargin = 5; // Hard boundary - fish can't go beyond this
+    const repulsionZone = 60; // Zone before boundary where repulsion starts
+    const bounceForce = 4.0; // Increased repulsion strength
     
-    if (entity.position.x < -margin) {
-      entity.position.x = this.params.boundsWidth + margin;
-    } else if (entity.position.x > this.params.boundsWidth + margin) {
-      entity.position.x = -margin;
+    // Left boundary
+    if (entity.position.x < repulsionZone) {
+      const force = Math.pow((repulsionZone - entity.position.x) / repulsionZone, 2);
+      entity.acceleration.x += bounceForce * force;
+      // Hard clamp to stay in bounds
+      if (entity.position.x < wallMargin) {
+        entity.position.x = wallMargin;
+        entity.velocity.x = Math.abs(entity.velocity.x) * 0.8;
+      }
     }
-
-    if (entity.position.y < -margin) {
-      entity.position.y = this.params.boundsHeight + margin;
-    } else if (entity.position.y > this.params.boundsHeight + margin) {
-      entity.position.y = -margin;
+    // Right boundary
+    if (entity.position.x > this.params.boundsWidth - repulsionZone) {
+      const force = Math.pow((entity.position.x - (this.params.boundsWidth - repulsionZone)) / repulsionZone, 2);
+      entity.acceleration.x -= bounceForce * force;
+      if (entity.position.x > this.params.boundsWidth - wallMargin) {
+        entity.position.x = this.params.boundsWidth - wallMargin;
+        entity.velocity.x = -Math.abs(entity.velocity.x) * 0.8;
+      }
+    }
+    // Top boundary
+    if (entity.position.y < repulsionZone) {
+      const force = Math.pow((repulsionZone - entity.position.y) / repulsionZone, 2);
+      entity.acceleration.y += bounceForce * force;
+      if (entity.position.y < wallMargin) {
+        entity.position.y = wallMargin;
+        entity.velocity.y = Math.abs(entity.velocity.y) * 0.8;
+      }
+    }
+    // Bottom boundary
+    if (entity.position.y > this.params.boundsHeight - repulsionZone) {
+      const force = Math.pow((entity.position.y - (this.params.boundsHeight - repulsionZone)) / repulsionZone, 2);
+      entity.acceleration.y -= bounceForce * force;
+      if (entity.position.y > this.params.boundsHeight - wallMargin) {
+        entity.position.y = this.params.boundsHeight - wallMargin;
+        entity.velocity.y = -Math.abs(entity.velocity.y) * 0.8;
+      }
     }
   }
 }

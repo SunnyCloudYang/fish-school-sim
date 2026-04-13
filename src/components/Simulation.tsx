@@ -6,15 +6,19 @@ export default function Simulation() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<CanvasRenderer | null>(null);
   const fpsRef = useRef({ frames: 0, lastTime: performance.now(), fps: 0 });
+  const initRef = useRef(false);
 
-  const { fish, predators, stats, isPaused, init, update } = useSimulationStore();
+  const { fish, predators, stats, isPaused, mode, init, update, setParams, setKeyState } = useSimulationStore();
 
-  // Initialize simulation
+  // Initialize simulation (only once)
   useEffect(() => {
-    init();
+    if (!initRef.current) {
+      init();
+      initRef.current = true;
+    }
   }, [init]);
 
-  // Setup renderer
+  // Setup renderer and handle resize
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -23,14 +27,23 @@ export default function Simulation() {
     if (!ctx) return;
 
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      
+      canvas.width = width;
+      canvas.height = height;
+      
       if (rendererRef.current) {
-        rendererRef.current.resize(canvas.width, canvas.height);
+        rendererRef.current.resize(width, height);
       }
+      
+      // Update simulation bounds
+      setParams({ boundsWidth: width, boundsHeight: height });
     };
 
+    // Initial resize
     resize();
+    
     rendererRef.current = new CanvasRenderer(ctx, {
       showTrails: true,
       trailLength: 15,
@@ -38,7 +51,7 @@ export default function Simulation() {
 
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
-  }, []);
+  }, [setParams]);
 
   // Game loop
   useEffect(() => {
@@ -90,14 +103,76 @@ export default function Simulation() {
     return () => cancelAnimationFrame(animationId);
   }, [fish, predators, stats, isPaused, update]);
 
-  const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    // Future: add fish or control predator on click
-  }, []);
+  // Keyboard controls for predator
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (mode !== 'control') return;
+      
+      switch (e.code) {
+        case 'ArrowUp':
+        case 'KeyW':
+          e.preventDefault();
+          setKeyState('up', true);
+          break;
+        case 'ArrowDown':
+        case 'KeyS':
+          e.preventDefault();
+          setKeyState('down', true);
+          break;
+        case 'ArrowLeft':
+        case 'KeyA':
+          e.preventDefault();
+          setKeyState('left', true);
+          break;
+        case 'ArrowRight':
+        case 'KeyD':
+          e.preventDefault();
+          setKeyState('right', true);
+          break;
+        case 'ShiftLeft':
+        case 'ShiftRight':
+          e.preventDefault();
+          setKeyState('boost', true);
+          break;
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      switch (e.code) {
+        case 'ArrowUp':
+        case 'KeyW':
+          setKeyState('up', false);
+          break;
+        case 'ArrowDown':
+        case 'KeyS':
+          setKeyState('down', false);
+          break;
+        case 'ArrowLeft':
+        case 'KeyA':
+          setKeyState('left', false);
+          break;
+        case 'ArrowRight':
+        case 'KeyD':
+          setKeyState('right', false);
+          break;
+        case 'ShiftLeft':
+        case 'ShiftRight':
+          setKeyState('boost', false);
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [mode, setKeyState]);
 
   return (
     <canvas
       ref={canvasRef}
-      onClick={handleCanvasClick}
       className="absolute inset-0"
     />
   );

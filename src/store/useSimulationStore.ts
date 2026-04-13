@@ -2,10 +2,20 @@ import { create } from 'zustand';
 import { Fish, Predator, SimulationParams, SimulationStats, DEFAULT_PARAMS, GameState } from '../engine/types';
 import { SimulationEngine } from '../engine/SimulationEngine';
 import { createFishSchool, createPredator } from '../engine/EntityFactory';
+import { Vector } from '../engine/Vector';
+
+interface KeyState {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+  boost: boolean;
+}
 
 interface SimulationStore extends GameState {
   params: SimulationParams;
   engine: SimulationEngine;
+  keyState: KeyState;
   
   // Actions
   init: () => void;
@@ -14,6 +24,8 @@ interface SimulationStore extends GameState {
   reset: () => void;
   setParams: (params: Partial<SimulationParams>) => void;
   setMode: (mode: 'control' | 'observe' | 'battle') => void;
+  setKeyState: (key: keyof KeyState, pressed: boolean) => void;
+  applyPlayerInput: () => void;
 }
 
 export const useSimulationStore = create<SimulationStore>((set, get) => ({
@@ -31,15 +43,23 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     captureRate: 0,
     duration: 0,
   },
+  keyState: {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    boost: false,
+  },
 
   init: () => {
-    const { params, engine } = get();
+    const { params, mode } = get();
     const fish = createFishSchool(params);
+    const isPlayerControlled = mode === 'control';
     const predators = [
-      createPredator(params.boundsWidth * 0.2, params.boundsHeight * 0.5, params),
+      createPredator(params.boundsWidth * 0.2, params.boundsHeight * 0.5, params, isPlayerControlled),
     ];
     
-    engine.params = params;
+    get().engine.params = params;
     
     set({
       fish,
@@ -56,8 +76,13 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
   },
 
   update: () => {
-    const { fish, predators, engine, frame, isPaused } = get();
+    const { fish, predators, engine, frame, isPaused, mode } = get();
     if (isPaused) return;
+
+    // Apply player input if in control mode
+    if (mode === 'control') {
+      get().applyPlayerInput();
+    }
 
     engine.update(fish, predators);
 
@@ -72,7 +97,7 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
         initialFishCount: get().stats.initialFishCount,
         capturedFish: totalCaptured,
         survivalRate: aliveFish.length / get().stats.initialFishCount,
-        captureRate: totalCaptured / ((frame + 1) / 60), // per second
+        captureRate: totalCaptured / ((frame + 1) / 60),
         duration: (frame + 1) / 60,
       },
     });
@@ -96,5 +121,40 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
 
   setMode: (mode) => {
     set({ mode });
+    // Reinitialize to create predator with correct control mode
+    get().init();
+  },
+
+  setKeyState: (key, pressed) => {
+    set(state => ({
+      keyState: { ...state.keyState, [key]: pressed }
+    }));
+  },
+
+  applyPlayerInput: () => {
+    const { predators, keyState, params } = get();
+    const playerPredator = predators.find(p => p.isPlayerControlled);
+    
+    if (!playerPredator) return;
+
+    const acceleration = new Vector(0, 0);
+    const accelRate = 0.8;
+    const boostMultiplier = keyState.boost ? 1.8 : 1.0;
+
+    if (keyState.up) acceleration.y -= accelRate;
+    if (keyState.down) acceleration.y += accelRate;
+    if (keyState.left) acceleration.x -= accelRate;
+    if (keyState.right) acceleration.x += accelRate;
+
+    // Apply boost
+    if (keyState.boost) {
+      acceleration.mult(boostMultiplier);
+    }
+
+    // Limit acceleration
+    acceleration.limit(1.0);
+    
+    // Directly set acceleration on player predator
+    playerPredator.acceleration = acceleration;
   },
 }));
