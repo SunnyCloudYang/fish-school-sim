@@ -310,7 +310,7 @@ export class SimulationEngine {
     if (predator.isPlayerControlled) return;
 
     // ========== DEBUG ==========
-    const DEBUG = false;
+    const DEBUG = true;
     if (DEBUG && predator.id === 'entity-1') {
       console.log(`[PREDATOR] frame=${this.frameCount} chasing=${predator.isChasing} countdown=${predator.giveUpCountdown} startFrame=${predator.chaseStartFrame} target=${predator.chaseTarget?.id}`);
     }
@@ -369,8 +369,11 @@ export class SimulationEngine {
     }
 
     if (nearest) {
+      // 只有目标变化时才重置开始帧
+      if (predator.chaseTarget?.id !== nearest.id) {
+        predator.chaseStartFrame = this.frameCount;
+      }
       predator.chaseTarget = nearest;
-      predator.chaseStartFrame = this.frameCount;
       predator.isChasing = true;
       
       const dx = nearest.position.x - predator.position.x;
