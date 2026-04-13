@@ -230,6 +230,23 @@ export default function ControlPanel() {
             />
           </div>
         </div>
+
+        {/* Predator Count */}
+        <div title="Number of predators (sharks) - more sharks = harder survival">
+          <div className="flex justify-between text-sm mb-1">
+            <span className="text-slate-300">🦈 Predators</span>
+            <span className="font-mono text-rose-400 font-medium">{params.predatorCount}</span>
+          </div>
+          <input
+            type="range"
+            min="1"
+            max="8"
+            step="1"
+            value={params.predatorCount}
+            onChange={(e) => setParams({ predatorCount: parseInt(e.target.value) })}
+            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-rose-400 [&::-webkit-slider-thumb]:to-red-500 [&::-webkit-slider-thumb]:shadow-lg"
+          />
+        </div>
       </div>
 
       {/* Keyboard Hints */}

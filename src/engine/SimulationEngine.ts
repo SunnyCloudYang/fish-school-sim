@@ -115,10 +115,13 @@ export class SimulationEngine {
       isEvading = distSq < evasionRadius * evasionRadius;
     }
     
+    // 设置逃跑状态（供 applyPhysics 使用）
+    fish.isEvading = isEvading;
+    
     // 体力管理
     if (isEvading) {
-      // 逃跑时消耗体力
-      fish.stamina = Math.max(0, fish.stamina - 0.008);
+      // 逃跑时消耗体力（使用参数）
+      fish.stamina = Math.max(0, fish.stamina - this.params.escapeStaminaDrain);
       fish.isExhausted = fish.stamina < 0.3;
     } else {
       // 安全时恢复体力
@@ -414,9 +417,12 @@ export class SimulationEngine {
     // Limit speed based on type and state
     let maxSpeed: number;
     if ('isAlive' in entity) {
-      // Fish: 疲劳时速度下降
-      if (entity.isExhausted) {
+      const fish = entity as Fish;
+      // Fish: 逃跑时加速，疲劳时减速
+      if (fish.isExhausted) {
         maxSpeed = this.params.fishSpeed * this.params.exhaustionSpeedPenalty;
+      } else if (fish.isEvading) {
+        maxSpeed = this.params.fishSpeed * this.params.escapeSpeedBoost;
       } else {
         maxSpeed = this.params.fishSpeed;
       }

@@ -27,6 +27,7 @@ export function createFish(
     // Fatigue system
     stamina: params.fishStamina,
     isExhausted: false,
+    isEvading: false,
     escapeDirection: new Vector(0, 0),
   };
 }

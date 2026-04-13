@@ -65,9 +65,19 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     const { params, mode } = get();
     const fish = createFishSchool(params);
     const isPlayerControlled = mode === 'control';
-    const predators = [
-      createPredator(params.boundsWidth * 0.2, params.boundsHeight * 0.5, params, isPlayerControlled),
-    ];
+    
+    // 创建多个捕食者
+    const predators: import('../engine/types').Predator[] = [];
+    const predatorCount = mode === 'control' ? 1 : params.predatorCount;
+    for (let i = 0; i < predatorCount; i++) {
+      const angle = (i / predatorCount) * Math.PI * 2;
+      const radius = 200;
+      const cx = params.boundsWidth / 2;
+      const cy = params.boundsHeight / 2;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius;
+      predators.push(createPredator(x, y, params, i === 0 && isPlayerControlled));
+    }
     
     get().engine.params = params;
     

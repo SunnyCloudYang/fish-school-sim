@@ -19,6 +19,7 @@ export interface Fish extends Entity {
   // Fatigue system
   stamina: number;          // 体力值 0-1
   isExhausted: boolean;     // 是否疲劳
+  isEvading: boolean;       // 是否正在逃跑
   escapeDirection: Vector;   // 逃跑方向（用于协同）
 }
 
@@ -58,11 +59,14 @@ export interface SimulationParams {
   fishStamina: number;           // 初始体力 0-1
   staminaRecoveryRate: number;    // 体力恢复速度
   exhaustionSpeedPenalty: number; // 疲劳时速度惩罚
+  escapeSpeedBoost: number;       // 逃跑时速度加成 (1.0 = 正常, 1.5 = +50%)
+  escapeStaminaDrain: number;     // 逃跑时体力消耗
   
   // Predator parameters
   predatorSpeed: number;
   captureRadius: number;
   predatorMaxChaseFrames: number;  // 鲨鱼最大追逐帧数（约5-10秒）
+  predatorCount: number;           // 捕食者数量
   
   // Environment
   boundsWidth: number;
@@ -102,10 +106,13 @@ export const DEFAULT_PARAMS: SimulationParams = {
   fishStamina: 1.0,            // 满体力
   staminaRecoveryRate: 0.005,   // 每帧恢复0.5%
   exhaustionSpeedPenalty: 0.5,   // 疲劳时速度降至50%
+  escapeSpeedBoost: 1.4,          // 逃跑时速度 +40%
+  escapeStaminaDrain: 0.004,      // 逃跑时体力消耗（比之前降低）
   
   predatorSpeed: 4,
   captureRadius: 15,
   predatorMaxChaseFrames: 300,  // 约5秒（60fps）
+  predatorCount: 3,               // 默认3只鲨鱼
   
   boundsWidth: 1200,
   boundsHeight: 800,
