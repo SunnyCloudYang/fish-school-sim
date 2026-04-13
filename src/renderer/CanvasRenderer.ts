@@ -15,6 +15,9 @@ export class CanvasRenderer {
   public options: RendererOptions;
   private trailPositions: Map<string, Vector[]> = new Map();
   private time: number = 0;
+  
+  // Smooth rotation tracking (方案 A)
+  private fishRotations: Map<string, number> = new Map();
 
   // Heatmap data
   private heatmapData: number[][] = [];
@@ -36,14 +39,14 @@ export class CanvasRenderer {
   resize(width: number, height: number) {
     this.width = width;
     this.height = height;
-    this.heatmapData = []; // Reset heatmap on resize
+    this.heatmapData = [];
   }
 
   clear() {
     const ctx = this.ctx;
     this.time += 0.016;
 
-    // Deep ocean gradient - simplified
+    // Deep ocean gradient
     const gradient = ctx.createLinearGradient(0, 0, 0, this.height);
     gradient.addColorStop(0, '#061428');
     gradient.addColorStop(0.5, '#0a2038');
@@ -51,14 +54,14 @@ export class CanvasRenderer {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Subtle light rays - reduced count
+    // Subtle light rays
     this.drawLightRaysFast();
   }
 
   private drawLightRaysFast() {
     const ctx = this.ctx;
     ctx.save();
-    ctx.globalAlpha = 0.04;
+    ctx.globalAlpha = 0.03;
     
     for (let i = 0; i < 3; i++) {
       const x = this.width * (0.2 + i * 0.3);
@@ -152,7 +155,7 @@ export class CanvasRenderer {
     const y = fish.position.y;
     const size = fish.size;
     
-    // Trail (simplified)
+    // Trail
     if (this.options.showTrails) {
       const trail = this.trailPositions.get(fish.id);
       if (trail && trail.length > 1) {
@@ -168,34 +171,46 @@ export class CanvasRenderer {
       }
     }
 
+    // 方案 A: Smooth rotation (渲染层平滑)
+    let smoothRotation = this.fishRotations.get(fish.id) ?? fish.rotation;
+    const targetRotation = fish.rotation;
+    
+    // Find shortest angle difference
+    let angleDiff = targetRotation - smoothRotation;
+    while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+    while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+    
+    // Lerp with lower factor (调低)
+    smoothRotation += angleDiff * 0.12;
+    this.fishRotations.set(fish.id, smoothRotation);
+
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(fish.rotation);
+    ctx.rotate(smoothRotation);
 
     // Tail animation
     const tailWag = Math.sin(this.time * 12 + x * 0.1) * 0.12;
 
-    // Simple fish body - teardrop
+    // Fish body
     ctx.beginPath();
     ctx.moveTo(size * 1.2, 0);
-    ctx.quadraticCurveTo(size * 0.5, -size * 0.45, -size * 0.5 + tailWag * size, -size * 0.3);
-    ctx.lineTo(-size * 0.9 + tailWag * size * 1.2, 0);
-    ctx.lineTo(-size * 0.5 + tailWag * size, size * 0.3);
-    ctx.quadraticCurveTo(size * 0.5, size * 0.45, size * 1.2, 0);
+    ctx.quadraticCurveTo(size * 0.5, -size * 0.4, -size * 0.4 + tailWag * size, -size * 0.25);
+    ctx.lineTo(-size * 0.85 + tailWag * size * 1.1, 0);
+    ctx.lineTo(-size * 0.4 + tailWag * size, size * 0.25);
+    ctx.quadraticCurveTo(size * 0.5, size * 0.4, size * 1.2, 0);
     ctx.closePath();
 
-    // Simple gradient fill
     ctx.fillStyle = fish.color;
     ctx.fill();
 
     // Eye
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(size * 0.5, -size * 0.12, size * 0.12, 0, Math.PI * 2);
+    ctx.arc(size * 0.5, -size * 0.1, size * 0.11, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#111';
     ctx.beginPath();
-    ctx.arc(size * 0.52, -size * 0.12, size * 0.06, 0, Math.PI * 2);
+    ctx.arc(size * 0.52, -size * 0.1, size * 0.055, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -211,9 +226,9 @@ export class CanvasRenderer {
     ctx.translate(x, y);
     ctx.rotate(predator.rotation);
 
-    const tailWag = Math.sin(this.time * 6) * 0.08;
+    const tailWag = Math.sin(this.time * 6 + x * 0.02) * 0.08;
 
-    // Simplified shark shape
+    // Shark body
     ctx.beginPath();
     ctx.moveTo(size * 1.4, 0);
     ctx.bezierCurveTo(
@@ -222,14 +237,14 @@ export class CanvasRenderer {
       -size * 0.2, -size * 0.45
     );
     // Dorsal fin
-    ctx.lineTo(-size * 0.1, -size * 0.9);
+    ctx.lineTo(-size * 0.1, -size * 0.85);
     ctx.lineTo(-size * 0.3, -size * 0.45);
     // Tail
-    ctx.lineTo(-size * 1.0 + tailWag * size * 1.5, -size * 0.25);
-    ctx.lineTo(-size * 1.1 + tailWag * size * 2, 0);
-    ctx.lineTo(-size * 1.0 + tailWag * size * 1.5, size * 0.2);
+    ctx.lineTo(-size * 0.9 + tailWag * size * 1.5, -size * 0.22);
+    ctx.lineTo(-size * 1.0 + tailWag * size * 2, 0);
+    ctx.lineTo(-size * 0.9 + tailWag * size * 1.5, size * 0.18);
     // Bottom
-    ctx.quadraticCurveTo(size * 0.3, size * 0.4, size * 1.4, 0);
+    ctx.quadraticCurveTo(size * 0.3, size * 0.38, size * 1.4, 0);
     ctx.closePath();
 
     // Gradient fill
@@ -243,7 +258,7 @@ export class CanvasRenderer {
     // Eye
     ctx.fillStyle = '#ff3333';
     ctx.beginPath();
-    ctx.ellipse(size * 0.85, -size * 0.1, size * 0.1, size * 0.06, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(size * 0.85, -size * 0.1, size * 0.09, size * 0.055, -0.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -252,7 +267,7 @@ export class CanvasRenderer {
     if (predator.isPlayerControlled) {
       ctx.beginPath();
       ctx.arc(x, y, size * 1.8, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)';
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.25)';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -262,14 +277,12 @@ export class CanvasRenderer {
     const ctx = this.ctx;
     ctx.save();
     
-    // Simple bottom bar
     const gradient = ctx.createLinearGradient(0, this.height - 28, 0, this.height);
     gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
     gradient.addColorStop(1, 'rgba(0, 20, 40, 0.5)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, this.height - 28, this.width, 28);
     
-    // Stats
     ctx.font = '11px "SF Mono", Monaco, monospace';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(150, 200, 255, 0.7)';

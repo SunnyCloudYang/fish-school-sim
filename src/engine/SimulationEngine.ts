@@ -106,18 +106,31 @@ export class SimulationEngine {
     // Get neighbors
     const neighbors = this.getNeighbors(fish, fish.perceptionRadius);
 
-    // Calculate steering forces (inlined for performance)
+    // Calculate steering forces
     const separation = this.calculateSeparation(fish, neighbors);
     const alignment = this.calculateAlignment(fish, neighbors);
     const cohesion = this.calculateCohesion(fish, neighbors);
     const evasion = this.calculateEvasion(fish, predators);
 
-    // Apply weights and combine
-    fish.acceleration.set(0, 0);
-    fish.acceleration.addScaled(separation, this.params.separationWeight);
-    fish.acceleration.addScaled(alignment, this.params.alignmentWeight);
-    fish.acceleration.addScaled(cohesion, this.params.cohesionWeight);
-    fish.acceleration.addScaled(evasion, this.params.evasionWeight);
+    // 方案 B: Acceleration smoothing (调低效果)
+    const smoothFactor = 0.25; // 平滑系数（越小越平滑）
+    
+    // 计算目标加速度
+    const targetAccelX = 
+      separation.x * this.params.separationWeight +
+      alignment.x * this.params.alignmentWeight +
+      cohesion.x * this.params.cohesionWeight +
+      evasion.x * this.params.evasionWeight;
+    
+    const targetAccelY = 
+      separation.y * this.params.separationWeight +
+      alignment.y * this.params.alignmentWeight +
+      cohesion.y * this.params.cohesionWeight +
+      evasion.y * this.params.evasionWeight;
+    
+    // 平滑过渡：当前加速度向目标加速度插值
+    fish.acceleration.x = fish.acceleration.x * (1 - smoothFactor) + targetAccelX * smoothFactor;
+    fish.acceleration.y = fish.acceleration.y * (1 - smoothFactor) + targetAccelY * smoothFactor;
   }
 
   private calculateSeparation(fish: Fish, neighbors: (Fish | Predator)[]): Vector {
