@@ -10,34 +10,34 @@ export default function ControlPanel() {
   return (
     <div className={`absolute top-4 right-4 bg-gradient-to-br from-slate-900/95 via-slate-800/90 to-slate-900/95 backdrop-blur-xl rounded-2xl text-white shadow-2xl border border-white/10 ring-1 ring-white/5 transition-all duration-300 ${collapsed ? 'w-12 min-h-12' : 'min-w-[280px] p-5'}`}>
       {/* Header - Always visible */}
-      <div className="flex items-center justify-between">
+      <div className={`flex items-center ${collapsed ? 'flex-col gap-2' : 'justify-between'}`}>
         {!collapsed && (
           <h2 className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent flex items-center gap-2">
             <span className="text-2xl">🐟</span> Fish School
           </h2>
         )}
-        <div className="flex gap-1.5">
+        <div className={`flex gap-1.5 ${collapsed ? 'flex-col' : ''}`}>
           <button
             onClick={togglePause}
-            className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-200 ${
+            className={`flex items-center justify-center rounded-xl transition-all duration-200 ${
               isPaused 
                 ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30' 
                 : 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
-            }`}
+            } ${collapsed ? 'w-10 h-10' : 'w-9 h-9'}`}
             title={isPaused ? 'Resume (Space)' : 'Pause (Space)'}
           >
             {isPaused ? '▶' : '⏸'}
           </button>
           <button
             onClick={reset}
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 hover:text-white transition-all duration-200"
+            className={`flex items-center justify-center rounded-xl bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 hover:text-white transition-all duration-200 ${collapsed ? 'w-10 h-10' : 'w-9 h-9'}`}
             title="Reset (R)"
           >
             ↻
           </button>
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 hover:text-white transition-all duration-200"
+            className={`flex items-center justify-center rounded-xl bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 hover:text-white transition-all duration-200 ${collapsed ? 'w-10 h-10' : 'w-9 h-9'}`}
             title={collapsed ? 'Expand' : 'Collapse'}
           >
             {collapsed ? '☰' : '✕'}
