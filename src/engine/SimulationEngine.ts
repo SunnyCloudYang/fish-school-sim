@@ -338,25 +338,6 @@ export class SimulationEngine {
       }
     }
 
-    // ========== 捕食者之间的避让 ==========
-    const avoidanceRadius = 80;
-    const avoidanceForce = 0.6;
-    for (let i = 0; i < allPredators.length; i++) {
-      const other = allPredators[i];
-      if (other.id === predator.id || other.isPlayerControlled) continue;
-      
-      const dx = predator.position.x - other.position.x;
-      const dy = predator.position.y - other.position.y;
-      const distSq = dx * dx + dy * dy;
-      
-      if (distSq < avoidanceRadius * avoidanceRadius && distSq > 0) {
-        const dist = Math.sqrt(distSq);
-        const strength = (avoidanceRadius - dist) / avoidanceRadius * avoidanceForce;
-        predator.acceleration.x += (dx / dist) * strength;
-        predator.acceleration.y += (dy / dist) * strength;
-      }
-    }
-
     // ========== 寻找新目标 ==========
     let nearest: Fish | null = null;
     let nearestDistSq = Infinity;
@@ -391,6 +372,25 @@ export class SimulationEngine {
       const randomAngle = Math.sin(this.frameCount * 0.02) * Math.PI * 2;
       predator.acceleration.x = Math.cos(randomAngle) * 0.2;
       predator.acceleration.y = Math.sin(randomAngle) * 0.2;
+    }
+
+
+    // ========== 最后应用捕食者避让（确保不被前面的代码覆盖）============
+    for (let i = 0; i < allPredators.length; i++) {
+      const other = allPredators[i];
+      if (other.id === predator.id || other.isPlayerControlled) continue;
+      
+      const dx = predator.position.x - other.position.x;
+      const dy = predator.position.y - other.position.y;
+      const distSq = dx * dx + dy * dy;
+      const avoidanceRadius = 100;
+      
+      if (distSq < avoidanceRadius * avoidanceRadius && distSq > 0) {
+        const dist = Math.sqrt(distSq);
+        const strength = (avoidanceRadius - dist) / avoidanceRadius * 0.8;
+        predator.acceleration.x += (dx / dist) * strength;
+        predator.acceleration.y += (dy / dist) * strength;
+      }
     }
   }
 
