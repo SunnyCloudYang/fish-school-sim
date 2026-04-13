@@ -15,6 +15,11 @@ export interface Fish extends Entity {
   isAlive: boolean;
   perceptionRadius: number;
   separationRadius: number;
+  
+  // Fatigue system
+  stamina: number;          // 体力值 0-1
+  isExhausted: boolean;     // 是否疲劳
+  escapeDirection: Vector;   // 逃跑方向（用于协同）
 }
 
 export interface Predator extends Entity {
@@ -23,6 +28,13 @@ export interface Predator extends Entity {
   captures: number;
   lastCaptureFrame: number;
   isPlayerControlled: boolean;
+  
+  // Chase system
+  chaseTarget: Fish | null;      // 当前追逐目标
+  chaseStartFrame: number;       // 开始追逐的帧
+  maxChaseFrames: number;         // 最大追逐帧数
+  isChasing: boolean;            // 是否在追逐
+  giveUpFrame: number;           // 放弃目标的帧数
 }
 
 // Simulation parameters
@@ -42,9 +54,15 @@ export interface SimulationParams {
   evasionRadius: number;
   evasionWeight: number;
   
+  // Fatigue system
+  fishStamina: number;           // 初始体力 0-1
+  staminaRecoveryRate: number;    // 体力恢复速度
+  exhaustionSpeedPenalty: number; // 疲劳时速度惩罚
+  
   // Predator parameters
   predatorSpeed: number;
   captureRadius: number;
+  predatorMaxChaseFrames: number;  // 鲨鱼最大追逐帧数（约5-10秒）
   
   // Environment
   boundsWidth: number;
@@ -79,8 +97,16 @@ export const DEFAULT_PARAMS: SimulationParams = {
   cohesionWeight: 1.0,
   evasionRadius: 80,
   evasionWeight: 2.0,
+  
+  // Fatigue system
+  fishStamina: 1.0,            // 满体力
+  staminaRecoveryRate: 0.005,   // 每帧恢复0.5%
+  exhaustionSpeedPenalty: 0.5,   // 疲劳时速度降至50%
+  
   predatorSpeed: 4,
   captureRadius: 15,
+  predatorMaxChaseFrames: 300,  // 约5秒（60fps）
+  
   boundsWidth: 1200,
   boundsHeight: 800,
 };

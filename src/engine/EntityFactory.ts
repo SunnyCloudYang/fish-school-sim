@@ -23,13 +23,18 @@ export function createFish(
     isAlive: true,
     perceptionRadius: params.fishPerceptionRadius,
     separationRadius: params.fishSeparationRadius,
+    
+    // Fatigue system
+    stamina: params.fishStamina,
+    isExhausted: false,
+    escapeDirection: new Vector(0, 0),
   };
 }
 
 export function createPredator(
   x: number,
   y: number,
-  _params: SimulationParams = DEFAULT_PARAMS,
+  params: SimulationParams = DEFAULT_PARAMS,
   isPlayerControlled: boolean = false
 ): Predator {
   return {
@@ -43,6 +48,13 @@ export function createPredator(
     captures: 0,
     lastCaptureFrame: 0,
     isPlayerControlled,
+    
+    // Chase system
+    chaseTarget: null,
+    chaseStartFrame: 0,
+    maxChaseFrames: params.predatorMaxChaseFrames,
+    isChasing: false,
+    giveUpFrame: 0,
   };
 }
 

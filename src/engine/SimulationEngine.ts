@@ -4,33 +4,35 @@ import { Vector } from './Vector';
 export class SimulationEngine {
   params: SimulationParams;
   private spatialGrid: Map<string, (Fish | Predator)[]> = new Map();
-  private cellSize: number = 60; // Slightly larger cells for better performance
+  private cellSize: number = 60;
+  private frameCount: number = 0;
 
   constructor(params: SimulationParams = DEFAULT_PARAMS) {
     this.params = params;
   }
 
   update(fish: Fish[], predators: Predator[], _deltaTime: number = 1) {
+    this.frameCount++;
     const aliveFish: Fish[] = [];
     for (let i = 0; i < fish.length; i++) {
       if (fish[i].isAlive) aliveFish.push(fish[i]);
     }
     
-    // Update spatial grid with alive fish only
+    // Update spatial grid
     this.buildSpatialGrid(aliveFish, predators);
 
-    // Update fish in batches
+    // Update fish (including fatigue system)
     for (let i = 0; i < aliveFish.length; i++) {
       this.updateFish(aliveFish[i], predators);
     }
 
-    // Update predators
+    // Update predators (including chase system)
     for (let i = 0; i < predators.length; i++) {
       this.updatePredator(predators[i], aliveFish);
     }
 
-    // Check captures (optimized)
-    this.checkCapturesOptimized(aliveFish, predators);
+    // Check captures
+    this.checkCaptures(aliveFish, predators);
 
     // Apply physics
     for (let i = 0; i < aliveFish.length; i++) {
@@ -44,12 +46,11 @@ export class SimulationEngine {
   private buildSpatialGrid(aliveFish: Fish[], predators: Predator[]) {
     this.spatialGrid.clear();
     
-    // Add fish
     for (let i = 0; i < aliveFish.length; i++) {
       const entity = aliveFish[i];
       const cellX = Math.floor(entity.position.x / this.cellSize);
       const cellY = Math.floor(entity.position.y / this.cellSize);
-      const key = cellX * 10000 + cellY; // Numeric key is faster
+      const key = cellX * 10000 + cellY;
       let cell = this.spatialGrid.get(String(key));
       if (!cell) {
         cell = [];
@@ -58,7 +59,6 @@ export class SimulationEngine {
       cell.push(entity);
     }
     
-    // Add predators
     for (let i = 0; i < predators.length; i++) {
       const entity = predators[i];
       const cellX = Math.floor(entity.position.x / this.cellSize);
@@ -103,19 +103,45 @@ export class SimulationEngine {
   }
 
   private updateFish(fish: Fish, predators: Predator[]) {
-    // Get neighbors
-    const neighbors = this.getNeighbors(fish, fish.perceptionRadius);
+    // ========== 疲劳系统 ==========
+    const nearestPredator = this.findNearestPredator(fish, predators);
+    const evasionRadius = 150;
+    let isEvading = false;
+    
+    if (nearestPredator) {
+      const dx = nearestPredator.position.x - fish.position.x;
+      const dy = nearestPredator.position.y - fish.position.y;
+      const distSq = dx * dx + dy * dy;
+      isEvading = distSq < evasionRadius * evasionRadius;
+    }
+    
+    // 体力管理
+    if (isEvading) {
+      // 逃跑时消耗体力
+      fish.stamina = Math.max(0, fish.stamina - 0.008);
+      fish.isExhausted = fish.stamina < 0.3;
+    } else {
+      // 安全时恢复体力
+      fish.stamina = Math.min(1, fish.stamina + this.params.staminaRecoveryRate);
+      if (fish.stamina > 0.5) {
+        fish.isExhausted = false;
+      }
+    }
 
-    // Calculate steering forces
+    // ========== Boids 行为 ==========
+    const neighbors = this.getNeighbors(fish, fish.perceptionRadius);
     const separation = this.calculateSeparation(fish, neighbors);
     const alignment = this.calculateAlignment(fish, neighbors);
     const cohesion = this.calculateCohesion(fish, neighbors);
     const evasion = this.calculateEvasion(fish, predators);
 
-    // 方案 B: Acceleration smoothing
-    const smoothFactor = 0.4; // 提高响应速度
-    
-    // 计算目标加速度
+    // 逃跑时增强协同 - 附近逃跑的鱼方向同步
+    if (isEvading) {
+      this.calculateEscapeSync(fish, neighbors);
+    }
+
+    // 加速度平滑
+    const smoothFactor = 0.4;
     const targetAccelX = 
       separation.x * this.params.separationWeight +
       alignment.x * this.params.alignmentWeight +
@@ -128,9 +154,45 @@ export class SimulationEngine {
       cohesion.y * this.params.cohesionWeight +
       evasion.y * this.params.evasionWeight;
     
-    // 平滑过渡：当前加速度向目标加速度插值
     fish.acceleration.x = fish.acceleration.x * (1 - smoothFactor) + targetAccelX * smoothFactor;
     fish.acceleration.y = fish.acceleration.y * (1 - smoothFactor) + targetAccelY * smoothFactor;
+  }
+
+  private findNearestPredator(fish: Fish, predators: Predator[]): Predator | null {
+    let nearest: Predator | null = null;
+    let nearestDistSq = Infinity;
+
+    for (let i = 0; i < predators.length; i++) {
+      const p = predators[i];
+      const dx = p.position.x - fish.position.x;
+      const dy = p.position.y - fish.position.y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < nearestDistSq) {
+        nearestDistSq = dSq;
+        nearest = p;
+      }
+    }
+
+    return nearest;
+  }
+
+  private calculateEscapeSync(fish: Fish, neighbors: (Fish | Predator)[]) {
+    // 逃跑协同：当附近有鱼在逃跑时，同步逃跑方向
+    let syncCount = 0;
+    for (let i = 0; i < neighbors.length; i++) {
+      const other = neighbors[i];
+      if (!('isAlive' in other) || !other.isAlive) continue;
+      if ('stamina' in other && other.isExhausted) {
+        // 跟随不疲劳的鱼的逃跑方向
+        fish.escapeDirection.x += other.escapeDirection.x;
+        fish.escapeDirection.y += other.escapeDirection.y;
+        syncCount++;
+      }
+    }
+    if (syncCount > 0) {
+      fish.escapeDirection.x /= syncCount;
+      fish.escapeDirection.y /= syncCount;
+    }
   }
 
   private calculateSeparation(fish: Fish, neighbors: (Fish | Predator)[]): Vector {
@@ -148,7 +210,6 @@ export class SimulationEngine {
       
       if (dSq > 0 && dSq < separationRadiusSq) {
         const d = Math.sqrt(dSq);
-        // Weight by distance (closer = stronger)
         steer.x += dx / d / d * 10;
         steer.y += dy / d / d * 10;
         count++;
@@ -225,7 +286,6 @@ export class SimulationEngine {
       
       if (dSq < evasionRadius * evasionRadius && dSq > 0) {
         const d = Math.sqrt(dSq);
-        // Stronger evasion when closer
         const strength = (evasionRadius - d) / evasionRadius;
         steer.x += dx / d * strength * this.params.evasionWeight;
         steer.y += dy / d * strength * this.params.evasionWeight;
@@ -233,6 +293,10 @@ export class SimulationEngine {
     }
 
     if (steer.mag() > 0) {
+      // 记录逃跑方向用于协同
+      fish.escapeDirection.x = steer.x;
+      fish.escapeDirection.y = steer.y;
+      
       steer.setMag(this.params.fishSpeed);
       steer.sub(fish.velocity);
       steer.limit(0.8);
@@ -245,15 +309,47 @@ export class SimulationEngine {
     // Player controlled predator doesn't need AI
     if (predator.isPlayerControlled) return;
 
-    // Find nearest fish (optimized)
+    // ========== 追逐上限系统 ==========
+    if (predator.isChasing && predator.chaseTarget) {
+      // 检查是否追丢（目标死亡或距离太远）
+      if (!predator.chaseTarget.isAlive) {
+        // 目标死亡，放弃追逐
+        predator.isChasing = false;
+        predator.chaseTarget = null;
+        predator.giveUpFrame = this.frameCount + 120; // 游走2秒
+      } else {
+        // 检查追逐时间
+        const chaseFrames = this.frameCount - predator.chaseStartFrame;
+        if (chaseFrames > predator.maxChaseFrames) {
+          // 超过最大追逐时间，放弃
+          predator.isChasing = false;
+          predator.chaseTarget = null;
+          predator.giveUpFrame = this.frameCount + 180; // 游走3秒后再找目标
+        }
+      }
+    }
+
+    // 如果放弃后还在游走期，随机移动
+    if (predator.giveUpFrame > this.frameCount) {
+      // 游走期：随机方向慢慢游
+      const randomAngle = Math.sin(this.frameCount * 0.01) * Math.PI;
+      predator.acceleration.x = Math.cos(randomAngle) * 0.15;
+      predator.acceleration.y = Math.sin(randomAngle) * 0.15;
+      return;
+    }
+
+    // 寻找新目标
     let nearest: Fish | null = null;
     let nearestDistSq = Infinity;
 
     for (let i = 0; i < aliveFish.length; i++) {
       const f = aliveFish[i];
+      // 优先选择不疲劳的鱼
+      const fatiguePenalty = f.isExhausted ? 0.5 : 1.0;
       const dx = f.position.x - predator.position.x;
       const dy = f.position.y - predator.position.y;
-      const dSq = dx * dx + dy * dy;
+      const dSq = (dx * dx + dy * dy) * (1 / fatiguePenalty);
+      
       if (dSq < nearestDistSq) {
         nearestDistSq = dSq;
         nearest = f;
@@ -261,13 +357,31 @@ export class SimulationEngine {
     }
 
     if (nearest) {
-      predator.acceleration.x = (nearest.position.x - predator.position.x) / Math.sqrt(nearestDistSq) * 0.4;
-      predator.acceleration.y = (nearest.position.y - predator.position.y) / Math.sqrt(nearestDistSq) * 0.4;
-      predator.acceleration.limit(0.4);
+      // 开始或继续追逐
+      if (!predator.isChasing || predator.chaseTarget?.id !== nearest.id) {
+        predator.chaseTarget = nearest;
+        predator.chaseStartFrame = this.frameCount;
+        predator.isChasing = true;
+      }
+      
+      // 追踪目标
+      const dx = nearest.position.x - predator.position.x;
+      const dy = nearest.position.y - predator.position.y;
+      const dist = Math.sqrt(nearestDistSq);
+      
+      // 追逐加速：越近越快
+      const chaseSpeed = dist > 100 ? 0.3 : 0.5;
+      predator.acceleration.x = (dx / dist) * chaseSpeed;
+      predator.acceleration.y = (dy / dist) * chaseSpeed;
+    } else {
+      // 没有目标，随机游走
+      const randomAngle = Math.sin(this.frameCount * 0.02) * Math.PI * 2;
+      predator.acceleration.x = Math.cos(randomAngle) * 0.2;
+      predator.acceleration.y = Math.sin(randomAngle) * 0.2;
     }
   }
 
-  private checkCapturesOptimized(aliveFish: Fish[], predators: Predator[]) {
+  private checkCaptures(aliveFish: Fish[], predators: Predator[]) {
     const captureRadiusSq = this.params.captureRadius * this.params.captureRadius;
     
     for (let p = 0; p < predators.length; p++) {
@@ -283,6 +397,10 @@ export class SimulationEngine {
         if (dSq < captureRadiusSq) {
           fish.isAlive = false;
           predator.captures++;
+          predator.lastCaptureFrame = this.frameCount;
+          // 捕获后重置追逐状态
+          predator.isChasing = false;
+          predator.chaseTarget = null;
         }
       }
     }
@@ -293,8 +411,20 @@ export class SimulationEngine {
     entity.velocity.x += entity.acceleration.x;
     entity.velocity.y += entity.acceleration.y;
     
-    // Limit speed
-    const maxSpeed = 'isAlive' in entity ? this.params.fishSpeed : this.params.predatorSpeed;
+    // Limit speed based on type and state
+    let maxSpeed: number;
+    if ('isAlive' in entity) {
+      // Fish: 疲劳时速度下降
+      if (entity.isExhausted) {
+        maxSpeed = this.params.fishSpeed * this.params.exhaustionSpeedPenalty;
+      } else {
+        maxSpeed = this.params.fishSpeed;
+      }
+    } else {
+      // Predator
+      maxSpeed = this.params.predatorSpeed;
+    }
+    
     const speedSq = entity.velocity.x * entity.velocity.x + entity.velocity.y * entity.velocity.y;
     if (speedSq > maxSpeed * maxSpeed) {
       const scale = maxSpeed / Math.sqrt(speedSq);
@@ -307,18 +437,17 @@ export class SimulationEngine {
     entity.position.y += entity.velocity.y;
 
     // Update rotation
-    const speed = Math.sqrt(speedSq);
-    if (speed > 0.1) {
+    if (speedSq > 0.01) {
       entity.rotation = Math.atan2(entity.velocity.y, entity.velocity.x);
     }
 
-    // Boundary - 直接修改速度而非加速度（避免弹簧震荡）
+    // Boundary
     this.applyBoundaries(entity);
   }
 
   private applyBoundaries(entity: Fish | Predator) {
     const margin = 5;
-    const turnForce = 0.5; // 降低转向力度
+    const turnForce = 0.5;
     const dampening = 0.7;
     
     const x = entity.position.x;
@@ -326,32 +455,24 @@ export class SimulationEngine {
     const w = this.params.boundsWidth;
     const h = this.params.boundsHeight;
 
-    // 左边界
     if (x < margin) {
       entity.position.x = margin;
       entity.velocity.x = Math.abs(entity.velocity.x) * dampening;
     } else if (x < 50) {
-      // 软边界：在接近边界时逐渐转向
       entity.velocity.x += turnForce * (50 - x) / 50;
     }
-    
-    // 右边界
     if (x > w - margin) {
       entity.position.x = w - margin;
       entity.velocity.x = -Math.abs(entity.velocity.x) * dampening;
     } else if (x > w - 50) {
       entity.velocity.x -= turnForce * (x - (w - 50)) / 50;
     }
-    
-    // 上边界
     if (y < margin) {
       entity.position.y = margin;
       entity.velocity.y = Math.abs(entity.velocity.y) * dampening;
     } else if (y < 50) {
       entity.velocity.y += turnForce * (50 - y) / 50;
     }
-    
-    // 下边界
     if (y > h - margin) {
       entity.position.y = h - margin;
       entity.velocity.y = -Math.abs(entity.velocity.y) * dampening;
