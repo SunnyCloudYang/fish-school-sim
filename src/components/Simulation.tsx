@@ -80,6 +80,7 @@ export default function Simulation() {
       if (renderer) {
         renderer.options.showTrails = state.visualOptions.showTrails;
         renderer.options.showHeatmap = state.visualOptions.showHeatmap;
+        renderer.options.showPredatorStamina = state.mode === 'control';
 
         renderer.clear();
 

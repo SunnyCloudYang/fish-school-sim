@@ -129,7 +129,7 @@ export class SimulationEngine {
 
     if (escapeFactor > 0) {
       fish.stamina = Math.max(0, fish.stamina - this.params.escapeStaminaDrain * escapeFactor);
-      fish.isExhausted = fish.stamina < 0.2;
+      if (fish.stamina < 0.2) fish.isExhausted = true;
     } else {
       fish.stamina = Math.min(1, fish.stamina + this.params.staminaRecoveryRate);
       if (fish.stamina > 0.5) fish.isExhausted = false;
@@ -258,9 +258,9 @@ export class SimulationEngine {
       let syncX = 0, syncY = 0, syncN = 0;
       for (let i = 0; i < nlen; i++) {
         const o = nb[i];
-        if (!('stamina' in o) || !o.isAlive || !o.isExhausted) continue;
-        syncX += o.escapeDirection.x;
-        syncY += o.escapeDirection.y;
+        if (!('escapeDirection' in o) || !(o as Fish).isAlive || !(o as Fish).isExhausted) continue;
+        syncX += (o as Fish).escapeDirection.x;
+        syncY += (o as Fish).escapeDirection.y;
         syncN++;
       }
       if (syncN > 0) {
@@ -291,6 +291,9 @@ export class SimulationEngine {
       predator.giveUpCountdown--;
       predator.acceleration.x *= 0.2;
       predator.acceleration.y *= 0.2;
+      // Recover stamina while resting
+      predator.stamina = Math.min(1, predator.stamina + this.params.predatorStaminaRecovery * 2);
+      if (predator.stamina > 0.5) predator.isExhausted = false;
       return;
     }
 
@@ -332,10 +335,18 @@ export class SimulationEngine {
       const cs = dist > 100 ? 0.3 : 0.5;
       predator.acceleration.x = (dx / dist) * cs;
       predator.acceleration.y = (dy / dist) * cs;
+
+      // Drain stamina while chasing
+      predator.stamina = Math.max(0, predator.stamina - this.params.predatorStaminaDrain);
+      predator.isExhausted = predator.stamina < 0.2;
     } else {
       const a = Math.sin(this.frameCount * 0.02) * Math.PI * 2;
       predator.acceleration.x = Math.cos(a) * 0.2;
       predator.acceleration.y = Math.sin(a) * 0.2;
+
+      // Recover stamina while idling
+      predator.stamina = Math.min(1, predator.stamina + this.params.predatorStaminaRecovery);
+      if (predator.stamina > 0.5) predator.isExhausted = false;
     }
 
     // Wall avoidance (inline, no Vector alloc)
@@ -412,7 +423,14 @@ export class SimulationEngine {
       const boost = fish.isExhausted ? base : this.params.fishSpeed * this.params.escapeSpeedBoost;
       maxSpeed = base + (boost - base) * fish.escapeFactor;
     } else {
-      maxSpeed = this.params.predatorSpeed;
+      const pred = entity as Predator;
+      if (pred.isExhausted) {
+        maxSpeed = this.params.predatorSpeed * this.params.predatorExhaustionPenalty;
+      } else if (pred.isPlayerControlled && pred.boostActive) {
+        maxSpeed = this.params.predatorSpeed * this.params.predatorBoostMultiplier;
+      } else {
+        maxSpeed = this.params.predatorSpeed;
+      }
     }
 
     const speedSq = entity.velocity.x * entity.velocity.x + entity.velocity.y * entity.velocity.y;

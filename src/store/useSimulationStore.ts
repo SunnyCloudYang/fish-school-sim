@@ -111,21 +111,35 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
     if (mode === 'control') {
       const playerPredator = predators.find(p => p.isPlayerControlled);
       if (playerPredator) {
+        const isMoving = keyState.up || keyState.down || keyState.left || keyState.right;
+        const canBoost = keyState.boost && !playerPredator.isExhausted;
+        playerPredator.boostActive = canBoost;
+
         const acceleration = new Vector(0, 0);
         const accelRate = 0.8;
-        const boostMultiplier = keyState.boost ? 1.8 : 1.0;
 
         if (keyState.up) acceleration.y -= accelRate;
         if (keyState.down) acceleration.y += accelRate;
         if (keyState.left) acceleration.x -= accelRate;
         if (keyState.right) acceleration.x += accelRate;
 
-        if (keyState.boost) {
-          acceleration.mult(boostMultiplier);
-        }
-
         acceleration.limit(1.0);
         playerPredator.acceleration = acceleration;
+
+        // Stamina: only drains while boost is active, recovers otherwise
+        // Hysteresis: exhausted below 0.2, clears only above 0.5
+        const p = state.params;
+        if (canBoost && isMoving) {
+          playerPredator.stamina = Math.max(0,
+            playerPredator.stamina - p.predatorStaminaDrain - p.predatorBoostDrain
+          );
+          if (playerPredator.stamina < 0.2) playerPredator.isExhausted = true;
+        } else {
+          playerPredator.stamina = Math.min(1,
+            playerPredator.stamina + p.predatorStaminaRecovery
+          );
+          if (playerPredator.stamina > 0.5) playerPredator.isExhausted = false;
+        }
       }
     }
 

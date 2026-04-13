@@ -6,6 +6,7 @@ interface RendererOptions {
   showPerception?: boolean;
   showHeatmap?: boolean;
   trailLength?: number;
+  showPredatorStamina?: boolean;
 }
 
 interface Bubble {
@@ -65,10 +66,10 @@ export class CanvasRenderer {
     return {
       x: Math.random() * this.width,
       y: randomY ? Math.random() * this.height : this.height + 8,
-      r: 0.4 + Math.random() * 2.2,
+      r: 0.8 + Math.random() * 2.4,
       vy: -(0.12 + Math.random() * 0.3),
       vx: (Math.random() - 0.5) * 0.08,
-      alpha: 0.05 + Math.random() * 0.1,
+      alpha: 0.10 + Math.random() * 0.12,
       phase: Math.random() * Math.PI * 2,
     };
   }
@@ -83,6 +84,11 @@ export class CanvasRenderer {
   clear() {
     const ctx = this.ctx;
     this.time += 0.016;
+
+    // Hard-reset any state that may have leaked from the previous frame
+    ctx.globalAlpha = 1.0;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.setLineDash([]);
 
     // Base: deep ocean — radial from a dim surface bloom to pitch black corners
     const radial = ctx.createRadialGradient(
@@ -185,7 +191,7 @@ export class CanvasRenderer {
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 0.9 + b.phase);
       ctx.globalAlpha = b.alpha * (0.55 + 0.45 * pulse);
       ctx.strokeStyle = '#93d4f7';
-      ctx.lineWidth = 0.4;
+      ctx.lineWidth = 0.7;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.stroke();
@@ -535,6 +541,41 @@ export class CanvasRenderer {
       ctx.arc(x, y, size * 2.2, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // ── Stamina arc (control mode only) ──
+    if (this.options.showPredatorStamina) {
+      const r = size * 1.55;
+      const startAngle = -Math.PI / 2;
+      const endAngle = startAngle + Math.PI * 2 * predator.stamina;
+      ctx.save();
+
+      // Track (dim background ring)
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Filled portion
+      if (predator.stamina > 0.01) {
+        const staminaColor = predator.isExhausted
+          ? 'rgba(239,68,68,0.75)'
+          : predator.boostActive
+            ? 'rgba(250,204,21,0.85)'
+            : 'rgba(34,211,238,0.65)';
+        // Subtle width breath on exhaustion (no opacity flicker)
+        const lineW = predator.isExhausted
+          ? 2 + Math.sin(this.time * 4) * 0.5
+          : 2;
+        ctx.beginPath();
+        ctx.arc(x, y, r, startAngle, endAngle);
+        ctx.strokeStyle = staminaColor;
+        ctx.lineWidth = lineW;
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
   }

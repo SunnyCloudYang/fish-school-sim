@@ -71,7 +71,7 @@ export default function ControlPanel() {
 
   return (
     <div
-      className={`absolute top-4 right-4 bg-slate-950/95 backdrop-blur-xl rounded-xl text-white shadow-2xl border border-slate-700/35 ring-1 ring-white/3 transition-all duration-200 panel-scroll ${
+      className={`absolute top-4 right-4 bg-slate-950/30 backdrop-blur-xl rounded-xl text-white shadow-2xl border border-slate-700/30 ring-1 ring-white/3 transition-all duration-200 panel-scroll ${
         collapsed
           ? "p-1.5"
           : "min-w-[268px] p-4 max-h-[calc(100vh-2rem)] overflow-y-auto"
@@ -369,7 +369,7 @@ export default function ControlPanel() {
               </div>
               <input
                 type="range"
-                min="1"
+                min="0"
                 max="8"
                 step="1"
                 value={params.predatorCount}

@@ -30,6 +30,7 @@ export interface Predator extends Entity {
   captures: number;
   lastCaptureFrame: number;
   isPlayerControlled: boolean;
+  boostActive: boolean;          // 玩家是否正在加速（Shift）
   
   // Chase system
   chaseTarget: Fish | null;      // 当前追逐目标
@@ -37,6 +38,10 @@ export interface Predator extends Entity {
   maxChaseFrames: number;         // 最大追逐帧数
   isChasing: boolean;            // 是否在追逐
   giveUpCountdown: number;       // 放弃后的倒计时（帧数）
+
+  // Stamina system
+  stamina: number;               // 体力值 0-1
+  isExhausted: boolean;          // 是否疲劳
 }
 
 // Simulation parameters
@@ -68,6 +73,13 @@ export interface SimulationParams {
   captureRadius: number;
   predatorMaxChaseFrames: number;  // 鲨鱼最大追逐帧数（约5-10秒）
   predatorCount: number;           // 捕食者数量
+
+  // Predator stamina
+  predatorStaminaDrain: number;       // 追逐时每帧体力消耗
+  predatorBoostDrain: number;         // 玩家加速时额外体力消耗
+  predatorStaminaRecovery: number;    // 每帧体力恢复速度
+  predatorExhaustionPenalty: number;  // 疲劳时速度系数
+  predatorBoostMultiplier: number;    // 加速时最大速度倍率
   
   // Wall avoidance
   wallAvoidanceZone: number;   // 触发转向的边界感知距离（px）
@@ -118,6 +130,12 @@ export const DEFAULT_PARAMS: SimulationParams = {
   captureRadius: 15,
   predatorMaxChaseFrames: 300,
   predatorCount: 1,
+
+  predatorStaminaDrain: 0.002,
+  predatorBoostDrain: 0.008,
+  predatorStaminaRecovery: 0.004,
+  predatorExhaustionPenalty: 0.55,
+  predatorBoostMultiplier: 1.6,
 
   wallAvoidanceZone: 40,
   wallAvoidanceWeight: 1.6,

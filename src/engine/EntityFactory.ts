@@ -50,6 +50,7 @@ export function createPredator(
     captures: 0,
     lastCaptureFrame: 0,
     isPlayerControlled,
+    boostActive: false,
     
     // Chase system
     chaseTarget: null,
@@ -57,6 +58,10 @@ export function createPredator(
     maxChaseFrames: params.predatorMaxChaseFrames,
     isChasing: false,
     giveUpCountdown: 0,
+
+    // Stamina system
+    stamina: 1.0,
+    isExhausted: false,
   };
 }
 
