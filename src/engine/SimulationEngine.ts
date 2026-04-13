@@ -180,13 +180,11 @@ export class SimulationEngine {
   }
 
   private calculateEscapeSync(fish: Fish, neighbors: (Fish | Predator)[]) {
-    // 逃跑协同：当附近有鱼在逃跑时，同步逃跑方向
     let syncCount = 0;
     for (let i = 0; i < neighbors.length; i++) {
       const other = neighbors[i];
       if (!('isAlive' in other) || !other.isAlive) continue;
       if ('stamina' in other && other.isExhausted) {
-        // 跟随不疲劳的鱼的逃跑方向
         fish.escapeDirection.x += other.escapeDirection.x;
         fish.escapeDirection.y += other.escapeDirection.y;
         syncCount++;
@@ -296,7 +294,6 @@ export class SimulationEngine {
     }
 
     if (steer.mag() > 0) {
-      // 记录逃跑方向用于协同
       fish.escapeDirection.x = steer.x;
       fish.escapeDirection.y = steer.y;
       
@@ -312,30 +309,35 @@ export class SimulationEngine {
     // Player controlled predator doesn't need AI
     if (predator.isPlayerControlled) return;
 
-    // ========== 追逐上限系统 ==========
-    // 检查当前追逐是否超时
+    // ========== 倒计时系统 ==========
+    if (predator.giveUpCountdown > 0) {
+      predator.giveUpCountdown--;
+      // 减速游走
+      predator.acceleration.x *= 0.2;
+      predator.acceleration.y *= 0.2;
+      return;
+    }
+
+    // ========== 检查追逐超时 ==========
     if (predator.isChasing && predator.chaseTarget) {
       const chaseFrames = this.frameCount - predator.chaseStartFrame;
       
       if (!predator.chaseTarget.isAlive) {
-        // 目标死亡，放弃追逐
+        // 目标死亡
         predator.isChasing = false;
         predator.chaseTarget = null;
       } else if (chaseFrames > predator.maxChaseFrames) {
-        // 超过最大追逐时间，放弃
-        predator.lastGiveUpTargetId = predator.chaseTarget.id;
-        predator.lastGiveUpFrame = this.frameCount;
+        // 超时：开始倒计时
+        predator.giveUpCountdown = 60; // 1秒
         predator.isChasing = false;
         predator.chaseTarget = null;
+        // 减速
+        predator.acceleration.x *= 0.2;
+        predator.acceleration.y *= 0.2;
+        return;
       }
     }
 
-    // ========== 追逐冷却期 ==========
-    // 放弃目标后有短暂冷却期，期间鲨鱼会慢下来但不追这个目标
-    const giveUpCooldown = 60; // 1秒冷却
-    const inCooldown = predator.lastGiveUpTargetId && 
-      (this.frameCount - predator.lastGiveUpFrame) < giveUpCooldown;
-    
     // ========== 捕食者之间的避让 ==========
     const avoidanceRadius = 80;
     const avoidanceForce = 0.6;
@@ -353,13 +355,6 @@ export class SimulationEngine {
         predator.acceleration.x += (dx / dist) * strength;
         predator.acceleration.y += (dy / dist) * strength;
       }
-    }
-
-    // 如果还在冷却期内，减慢速度并继续避让，然后返回
-    if (inCooldown) {
-      predator.acceleration.x *= 0.3;
-      predator.acceleration.y *= 0.3;
-      return;
     }
 
     // ========== 寻找新目标 ==========
@@ -381,23 +376,18 @@ export class SimulationEngine {
     }
 
     if (nearest) {
-      // 开始追逐
       predator.chaseTarget = nearest;
       predator.chaseStartFrame = this.frameCount;
       predator.isChasing = true;
-      predator.lastGiveUpTargetId = ''; // 开始新追逐，清空放弃记录
       
-      // 追踪目标
       const dx = nearest.position.x - predator.position.x;
       const dy = nearest.position.y - predator.position.y;
       const dist = Math.sqrt(nearestDistSq);
       
-      // 追逐加速：越近越快
       const chaseSpeed = dist > 100 ? 0.3 : 0.5;
       predator.acceleration.x = (dx / dist) * chaseSpeed;
       predator.acceleration.y = (dy / dist) * chaseSpeed;
     } else {
-      // 没有目标，随机游走
       const randomAngle = Math.sin(this.frameCount * 0.02) * Math.PI * 2;
       predator.acceleration.x = Math.cos(randomAngle) * 0.2;
       predator.acceleration.y = Math.sin(randomAngle) * 0.2;
@@ -421,7 +411,6 @@ export class SimulationEngine {
           fish.isAlive = false;
           predator.captures++;
           predator.lastCaptureFrame = this.frameCount;
-          // 捕获后重置追逐状态
           predator.isChasing = false;
           predator.chaseTarget = null;
         }
@@ -430,15 +419,12 @@ export class SimulationEngine {
   }
 
   private applyPhysics(entity: Fish | Predator) {
-    // Update velocity from acceleration
     entity.velocity.x += entity.acceleration.x;
     entity.velocity.y += entity.acceleration.y;
     
-    // Limit speed based on type and state
     let maxSpeed: number;
     if ('isAlive' in entity) {
       const fish = entity as Fish;
-      // Fish: 逃跑时加速，疲劳时减速
       if (fish.isExhausted) {
         maxSpeed = this.params.fishSpeed * this.params.exhaustionSpeedPenalty;
       } else if (fish.isEvading) {
@@ -447,7 +433,6 @@ export class SimulationEngine {
         maxSpeed = this.params.fishSpeed;
       }
     } else {
-      // Predator
       maxSpeed = this.params.predatorSpeed;
     }
     
@@ -458,16 +443,13 @@ export class SimulationEngine {
       entity.velocity.y *= scale;
     }
 
-    // Update position
     entity.position.x += entity.velocity.x;
     entity.position.y += entity.velocity.y;
 
-    // Update rotation
     if (speedSq > 0.01) {
       entity.rotation = Math.atan2(entity.velocity.y, entity.velocity.x);
     }
 
-    // Boundary
     this.applyBoundaries(entity);
   }
 
