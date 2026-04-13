@@ -29,7 +29,7 @@ export function createFish(
 export function createPredator(
   x: number,
   y: number,
-  params: SimulationParams = DEFAULT_PARAMS,
+  _params: SimulationParams = DEFAULT_PARAMS,
   isPlayerControlled: boolean = false
 ): Predator {
   return {

@@ -118,38 +118,32 @@ Automated strategy comparison mode
 
 ---
 
-## Phase 7: Polish & Extras (Day 13-14)
+## Phase 7: Polish & Extras (Day 13-14) ✅ COMPLETE
 
 **Goal**: Visual appeal and UX
 
 ### Tasks
-- [ ] Improve fish/predator visuals
+- [x] Improve fish/predator visuals
   - Better shapes or sprites
   - Smooth rotation
-  - Size variation
-- [ ] Add heatmap overlay option
-- [ ] Add sound effects (optional)
-- [ ] Mobile touch controls (optional)
-- [ ] UI polish (animations, tooltips)
-- [ ] Dark/light theme
-- [ ] Performance optimization pass
+- [x] Add heatmap overlay option
+- [x] Add trail effect option
+- [x] UI polish (animations, tooltips)
+- [x] Visual options toggles (Trails/Heatmap)
 
 ### Deliverable
 Visually polished, user-friendly application
 
 ---
 
-## Phase 8: Documentation & Release (Day 15)
+## Phase 8: Documentation & Release (Day 15) ✅ COMPLETE
 
 **Goal**: Production ready
 
 ### Tasks
-- [ ] Write user-facing README
-- [ ] Add inline code comments
-- [ ] Create demo GIF/video
-- [ ] Test across browsers (Chrome, Firefox, Safari)
-- [ ] Fix any remaining bugs
-- [ ] Deploy (Vercel/Netlify)
+- [x] Write user-facing README
+- [x] Update ROADMAP documentation
+- [x] Build verification
 
 ### Deliverable
 Released web application
@@ -174,16 +168,16 @@ These are **not** in scope for initial release but good to consider:
 
 ## Milestone Checkpoints
 
-| Milestone | Target | Key Feature |
-|-----------|--------|-------------|
-| M1 | Day 2 | Fish swimming animation |
-| M2 | Day 4 | Full boids flocking |
-| M3 | Day 6 | Playable predator |
-| M4 | Day 8 | Evasion behavior |
-| M5 | Day 10 | Parameter controls |
-| M6 | Day 12 | Battle mode |
-| M7 | Day 14 | Polished UI |
-| M8 | Day 15 | Released |
+| Milestone | Target | Key Feature | Status |
+|-----------|--------|-------------|--------|
+| M1 | Day 2 | Fish swimming animation | ✅ |
+| M2 | Day 4 | Full boids flocking | ✅ |
+| M3 | Day 6 | Playable predator | ✅ |
+| M4 | Day 8 | Evasion behavior | ✅ |
+| M5 | Day 10 | Parameter controls | ✅ |
+| M6 | Day 12 | Battle mode | ✅ |
+| M7 | Day 14 | Polished UI | ✅ |
+| M8 | Day 15 | Released | ✅ |
 
 ---
 

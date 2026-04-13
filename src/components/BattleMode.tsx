@@ -9,6 +9,7 @@ import {
   SchoolStrategy
 } from '../engine/BattleEngine';
 import { createFishSchool, createPredator } from '../engine/EntityFactory';
+import { SimulationParams } from '../engine/types';
 import { Vector } from '../engine/Vector';
 
 export default function BattleMode() {
@@ -26,7 +27,6 @@ export default function BattleMode() {
     schlStrategy: SchoolStrategy,
     duration: number
   ): BattleResult => {
-    const engine = new SimulationEngine(params);
     const battleEngine = new BattleEngine(predStrategy, schlStrategy, params);
     
     const fish = createFishSchool(params);
@@ -317,7 +317,8 @@ function applyBoundaryBounce(entity: { position: Vector; velocity: Vector; accel
   const margin = 5;
   const repulsionZone = 60;
   const bounceForce = 4.0;
-  const entitySize = 'size' in entity ? entity.size || 10 : 10;
+  // entitySize available for future use
+  // const entitySize = 'size' in entity ? entity.size || 10 : 10;
 
   if (entity.position.x < repulsionZone) {
     const force = Math.pow((repulsionZone - entity.position.x) / repulsionZone, 2);

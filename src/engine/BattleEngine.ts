@@ -191,7 +191,7 @@ export class BattleEngine {
     return nearest;
   }
 
-  private findCenter(fish: Fish[], predator: Predator): Fish {
+  private findCenter(fish: Fish[], _predator: Predator): Fish {
     const center = this.getSchoolCenter(fish);
     let nearestToCenter: Fish = fish[0];
     let nearestDist = Infinity;
@@ -219,7 +219,7 @@ export class BattleEngine {
   updateFish(fish: Fish, neighbors: Fish[], predators: Predator[]) {
     // Apply school strategy weights
     const separation = this.calculateSeparation(fish, neighbors);
-    const alignment = this.calculateAlignment(neighbors);
+    const alignment = this.calculateAlignment(fish, neighbors);
     const cohesion = this.calculateCohesion(fish, neighbors);
     const evasion = this.calculateEvasion(fish, predators);
 

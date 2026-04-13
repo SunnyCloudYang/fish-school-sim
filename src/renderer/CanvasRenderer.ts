@@ -1,4 +1,4 @@
-import { Fish, Predator, SimulationParams } from '../engine/types';
+import { Fish, Predator } from '../engine/types';
 import { Vector } from '../engine/Vector';
 
 interface RendererOptions {

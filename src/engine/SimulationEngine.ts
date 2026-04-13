@@ -10,7 +10,7 @@ export class SimulationEngine {
     this.params = params;
   }
 
-  update(fish: Fish[], predators: Predator[], deltaTime: number = 1) {
+  update(fish: Fish[], predators: Predator[], _deltaTime: number = 1) {
     // Update spatial grid
     this.buildSpatialGrid([...fish.filter(f => f.isAlive), ...predators]);
 

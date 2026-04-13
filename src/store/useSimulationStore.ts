@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Fish, Predator, SimulationParams, SimulationStats, DEFAULT_PARAMS, GameState } from '../engine/types';
+import { SimulationParams, DEFAULT_PARAMS, GameState } from '../engine/types';
 import { SimulationEngine } from '../engine/SimulationEngine';
 import { createFishSchool, createPredator } from '../engine/EntityFactory';
 import { Vector } from '../engine/Vector';
@@ -143,7 +143,7 @@ export const useSimulationStore = create<SimulationStore>((set, get) => ({
   },
 
   applyPlayerInput: () => {
-    const { predators, keyState, params } = get();
+    const { predators, keyState } = get();
     const playerPredator = predators.find(p => p.isPlayerControlled);
     
     if (!playerPredator) return;
