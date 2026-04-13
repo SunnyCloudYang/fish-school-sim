@@ -180,8 +180,8 @@ export class CanvasRenderer {
     while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
     while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
     
-    // Lerp with lower factor (调低)
-    smoothRotation += angleDiff * 0.12;
+    // Lerp with higher factor for faster response
+    smoothRotation += angleDiff * 0.2;
     this.fishRotations.set(fish.id, smoothRotation);
 
     ctx.save();

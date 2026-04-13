@@ -112,8 +112,8 @@ export class SimulationEngine {
     const cohesion = this.calculateCohesion(fish, neighbors);
     const evasion = this.calculateEvasion(fish, predators);
 
-    // 方案 B: Acceleration smoothing (调低效果)
-    const smoothFactor = 0.25; // 平滑系数（越小越平滑）
+    // 方案 B: Acceleration smoothing
+    const smoothFactor = 0.4; // 提高响应速度
     
     // 计算目标加速度
     const targetAccelX = 
