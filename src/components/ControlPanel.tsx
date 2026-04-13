@@ -6,7 +6,7 @@ export default function ControlPanel() {
   const aliveFish = stats.initialFishCount - stats.capturedFish;
 
   return (
-    <div className="absolute top-4 right-4 bg-gradient-to-br from-slate-900/95 via-slate-800/90 to-slate-900/95 backdrop-blur-xl rounded-2xl p-5 text-white min-w-[300px] shadow-2xl border border-white/10 ring-1 ring-white/5">
+    <div className="absolute top-4 right-4 bg-gradient-to-br from-slate-900/95 via-slate-800/90 to-slate-900/95 backdrop-blur-xl rounded-2xl p-5 text-white min-w-[280px] shadow-2xl border border-white/10 ring-1 ring-white/5">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <h2 className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent flex items-center gap-2">
@@ -20,14 +20,14 @@ export default function ControlPanel() {
                 ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30' 
                 : 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
             }`}
-            title={isPaused ? 'Resume' : 'Pause'}
+            title={isPaused ? 'Resume (Space)' : 'Pause (Space)'}
           >
             {isPaused ? '▶' : '⏸'}
           </button>
           <button
             onClick={reset}
             className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 hover:text-white transition-all duration-200"
-            title="Reset"
+            title="Reset (R)"
           >
             ↻
           </button>
@@ -58,17 +58,22 @@ export default function ControlPanel() {
       <div className="mb-5">
         <label className="text-xs text-slate-400 uppercase tracking-wider mb-2 block font-medium">Mode</label>
         <div className="flex gap-1.5 p-1 bg-slate-800/50 rounded-xl">
-          {(['observe', 'control', 'battle'] as const).map((m) => (
+          {([
+            { key: 'observe', label: 'Observe', hint: 'AI predator hunts automatically' },
+            { key: 'control', label: 'Control', hint: 'WASD + Shift to control predator' },
+            { key: 'battle', label: 'Battle', hint: 'Compare AI strategies' },
+          ] as const).map((m) => (
             <button
-              key={m}
-              onClick={() => setMode(m)}
+              key={m.key}
+              onClick={() => setMode(m.key)}
+              title={m.hint}
               className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                mode === m
+                mode === m.key
                   ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/25'
                   : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
             >
-              {m.charAt(0).toUpperCase() + m.slice(1)}
+              {m.label}
             </button>
           ))}
         </div>
@@ -80,6 +85,7 @@ export default function ControlPanel() {
         <div className="flex gap-2">
           <button
             onClick={() => setVisualOptions({ showTrails: !visualOptions.showTrails })}
+            title="Show fish movement trails behind them"
             className={`flex-1 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
               visualOptions.showTrails
                 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
@@ -90,6 +96,7 @@ export default function ControlPanel() {
           </button>
           <button
             onClick={() => setVisualOptions({ showHeatmap: !visualOptions.showHeatmap })}
+            title="Show where fish spend most time"
             className={`flex-1 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
               visualOptions.showHeatmap
                 ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
@@ -102,7 +109,7 @@ export default function ControlPanel() {
       </div>
 
       {/* Parameters Section */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="flex items-center gap-2 text-xs text-slate-400 uppercase tracking-wider font-medium">
           <div className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-600 to-transparent"></div>
           <span>Parameters</span>
@@ -110,9 +117,9 @@ export default function ControlPanel() {
         </div>
         
         {/* Fish Count */}
-        <div className="group">
-          <div className="flex justify-between text-sm mb-1.5">
-            <span className="text-slate-300">Fish Count</span>
+        <div title="Total number of fish in simulation (more = denser school)">
+          <div className="flex justify-between text-sm mb-1">
+            <span className="text-slate-300">🐟 Fish Count</span>
             <span className="font-mono text-cyan-400 font-medium">{params.fishCount}</span>
           </div>
           <input
@@ -122,14 +129,14 @@ export default function ControlPanel() {
             step="10"
             value={params.fishCount}
             onChange={(e) => setParams({ fishCount: parseInt(e.target.value) })}
-            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-cyan-400 [&::-webkit-slider-thumb]:to-blue-500 [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-cyan-500/30 [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
+            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-cyan-400 [&::-webkit-slider-thumb]:to-blue-500 [&::-webkit-slider-thumb]:shadow-lg"
           />
         </div>
 
         {/* Fish Speed */}
-        <div className="group">
-          <div className="flex justify-between text-sm mb-1.5">
-            <span className="text-slate-300">Fish Speed</span>
+        <div title="Maximum swimming velocity (higher = faster, more energetic movement)">
+          <div className="flex justify-between text-sm mb-1">
+            <span className="text-slate-300">⚡ Fish Speed</span>
             <span className="font-mono text-cyan-400 font-medium">{params.fishSpeed.toFixed(1)}</span>
           </div>
           <input
@@ -139,14 +146,14 @@ export default function ControlPanel() {
             step="0.5"
             value={params.fishSpeed}
             onChange={(e) => setParams({ fishSpeed: parseFloat(e.target.value) })}
-            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-cyan-400 [&::-webkit-slider-thumb]:to-blue-500 [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-cyan-500/30"
+            className="w-full h-2 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gradient-to-r [&::-webkit-slider-thumb]:from-cyan-400 [&::-webkit-slider-thumb]:to-blue-500 [&::-webkit-slider-thumb]:shadow-lg"
           />
         </div>
 
         {/* Perception */}
-        <div className="group">
-          <div className="flex justify-between text-sm mb-1.5">
-            <span className="text-slate-300">Perception</span>
+        <div title="How far fish can see neighbors (larger = more aware, tighter groups)">
+          <div className="flex justify-between text-sm mb-1">
+            <span className="text-slate-300">👁️ Perception</span>
             <span className="font-mono text-green-400 font-medium">{params.fishPerceptionRadius}</span>
           </div>
           <input
@@ -161,10 +168,10 @@ export default function ControlPanel() {
         </div>
 
         {/* Boids Weights Grid */}
-        <div className="grid grid-cols-2 gap-3 pt-2">
-          <div>
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <div title="Avoid crowding neighbors (higher = more personal space, less dense)">
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Separation</span>
+              <span className="text-slate-400">↔️ Separation</span>
               <span className="font-mono text-cyan-400">{params.separationWeight.toFixed(1)}</span>
             </div>
             <input
@@ -177,9 +184,9 @@ export default function ControlPanel() {
               className="w-full h-1.5 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cyan-400"
             />
           </div>
-          <div>
+          <div title="Match direction with neighbors (higher = synchronized swimming)">
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Alignment</span>
+              <span className="text-slate-400">➡️ Alignment</span>
               <span className="font-mono text-green-400">{params.alignmentWeight.toFixed(1)}</span>
             </div>
             <input
@@ -192,9 +199,9 @@ export default function ControlPanel() {
               className="w-full h-1.5 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-green-400"
             />
           </div>
-          <div>
+          <div title="Move toward group center (higher = tighter school formation)">
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Cohesion</span>
+              <span className="text-slate-400">🎯 Cohesion</span>
               <span className="font-mono text-amber-400">{params.cohesionWeight.toFixed(1)}</span>
             </div>
             <input
@@ -207,9 +214,9 @@ export default function ControlPanel() {
               className="w-full h-1.5 bg-slate-700/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-400"
             />
           </div>
-          <div>
+          <div title="Flee from predator (higher = more reactive escape behavior)">
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Evasion</span>
+              <span className="text-slate-400">🏃 Evasion</span>
               <span className="font-mono text-rose-400">{params.evasionWeight.toFixed(1)}</span>
             </div>
             <input
@@ -226,16 +233,16 @@ export default function ControlPanel() {
       </div>
 
       {/* Keyboard Hints */}
-      <div className="mt-5 pt-4 border-t border-white/5">
+      <div className="mt-4 pt-3 border-t border-white/5">
         <p className="text-xs text-slate-500 text-center">
           {mode === 'control' 
-            ? <span className="flex items-center justify-center gap-3">
-                <kbd className="px-2 py-1 bg-slate-800 rounded text-slate-400 font-mono">WASD</kbd>
+            ? <span className="flex items-center justify-center gap-2">
+                <kbd className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 font-mono text-xs">WASD</kbd>
                 <span>Move</span>
-                <kbd className="px-2 py-1 bg-slate-800 rounded text-slate-400 font-mono">⇧</kbd>
+                <kbd className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 font-mono text-xs">⇧</kbd>
                 <span>Boost</span>
               </span>
-            : <span>Press <kbd className="px-2 py-1 bg-slate-800 rounded text-slate-400 font-mono mx-1">Space</kbd> to pause</span>
+            : <span><kbd className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-400 font-mono text-xs">Space</kbd> Pause</span>
           }
         </p>
       </div>
